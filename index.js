@@ -331,6 +331,148 @@ function trackLink(o) {
 function ctx(o) {
   const m = money(o), s = Store.settings, pays = o.payments || [], last = pays[pays.length - 1] || {};
   return {
+    customer: o.customer || 'Customer', contache manufacturing head, then follow up regularly until the machine is ready.',
+    fields: [
+      { k: 'requestedMfgDate', label: 'Ready date you need', type: 'date', req: true },
+      { k: 'confirmedMfgDate', label: 'Date confirmed by manufacturing head', type: 'date', req: true },
+      { k: 'mfgStatus', label: 'Current stage', type: 'select', opts: MFG_STAGES },
+      { k: 'location', label: 'Shop floor location / position', type: 'text' }
+    ],
+    checks: [{ k: 'machineReady', label: 'Machine is ready', req: true }],
+    templates: ['mfgDateReq', 'mfgFollow', 'custProgress', 'custDelay']
+  },
+  {
+    key: 'acc', title: 'Robot & accessories', cust: 'Robot & accessories', parallel: true,
+    action: 'Book the robot / follow up on accessories',
+    help: 'Book or request the robot, and follow up on adapter plates and other accessories so nothing delays dispatch.',
+    fields: [
+      { k: 'robotType', label: 'Robot', type: 'select', req: true, re: true, opts: ['None', 'Imported (China)', 'Factory-made (Smart Solution)'] },
+      { k: 'robotModel', label: 'Robot model', type: 'text', req: needsRobot, show: needsRobot },
+      { k: 'adapterPlate', label: 'Adapter plate needed?', type: 'select', req: true, re: true, opts: ['No', 'Yes'] },
+      { k: 'accessories', label: 'Other special accessories', type: 'textarea', re: true },
+      { k: 'accExpected', label: 'Expected arrival / ready date', type: 'date', show: accNeeded }
+    ],
+    checks: [
+      { k: 'robotRequested', label: 'Booking / requirement email sent', req: needsRobot, show: needsRobot },
+      { k: 'robotReady', label: 'Robot arrived / assembled', req: needsRobot, show: needsRobot },
+      { k: 'plateReady', label: 'Adapter plate fabricated', req: needsPlate, show: needsPlate },
+      { k: 'accReady', label: 'All accessories ready', req: o => isSet(o.accessories), show: o => isSet(o.accessories) }
+    ],
+    templates: ['chinaBooking', 'smartReq', 'plateFollow']
+  },
+  {
+    key: 'payment', title: 'Payment', cust: 'Balance payment',
+    action: 'Collect the payment due before dispatch',
+    help: 'As the machine gets close to ready, collect the payment due before dispatch and send a receipt for each one.',
+    payments: true,
+    auto: ['dueCleared', 'receiptsShared'],
+    templates: ['balanceReq', 'receiptReq', 'receiptShare']
+  },
+  {
+    key: 'dispatch', title: 'DA & dispatch', cust: 'Dispatched',
+    action: 'Send the DA release email and dispatch',
+    help: 'When everything below is green, send the DA release email and dispatch the machine.',
+    fields: [
+      { k: 'serialNumber', label: 'Machine serial number', type: 'text', req: true },
+      { k: 'dispatchDate', label: 'Dispatch date', type: 'date', req: true },
+      { k: 'vehicle', label: 'Vehicle / LR details', type: 'text' }
+    ],
+    checks: [
+      { k: 'idsVerified', label: 'PA, work order & serial number verified', req: true },
+      { k: 'daSent', label: 'DA release email sent', req: true }
+    ],
+    auto: ['mfgDone', 'accDone', 'dueCleared', 'receiptsShared'],
+    templates: ['daRelease', 'dispatchCust']
+  }
+];
+const STEP_BY_KEY = {};
+STEPS.forEach(s => { STEP_BY_KEY[s.key] = s; });
+const CHECK_STEP = {};
+STEPS.forEach(s => (s.checks || []).forEach(c => { CHECK_STEP[c.k] = { step: s.key, label: c.label }; }));
+const ALL_FIELDS = {};
+STEPS.forEach(s => (s.fields || []).forEach(f => { ALL_FIELDS[f.k] = f; }));
+
+/* ---------------- Ready-made messages ---------------- */
+const SIGN = '\n\nRegards,\n{sender}\n{company}';
+const SIGN_INT = '\n\nThanks,\n{sender}';
+const TEMPLATES = {
+  availability: {
+    name: 'Availability & delivery', to: 'customer', subject: 'Availability – {model}',
+    body: 'Dear {contact},\n\nThank you for your inquiry for the {model}.\n\nSpecifications: {specs}\nAvailability / delivery: {leadTime}\n\nPlease confirm if you would like to go ahead. We will then share the proforma (PA) with price and payment terms.' + SIGN
+  },
+  priceSheetReq: {
+    name: 'Ask for price sheet', to: 'sales', subject: 'Price sheet required – {customer} – {model}',
+    body: 'Hi,\n\n{customer} has confirmed interest in the {model}.\nSpecifications / options: {specs}\n\nPlease share the price sheet so I can prepare the PA.' + SIGN_INT
+  },
+  paShare: {
+    name: 'Send PA to customer', to: 'customer', subject: 'Proforma {pa} – {model}',
+    body: 'Dear {contact},\n\nPlease find attached our proforma (PA) {pa} for the {model}.\n\nOrder value (incl. GST): {total}\nAdvance to confirm the order: {advance}\nTo be paid before dispatch: {dueBeforeDispatch}\nPayment terms: {terms}\nCommitted delivery date: {committed}\n\nOnce the advance is paid, please share the payment details and we will release your order.\n\nTrack your order anytime: {trackLink}' + SIGN
+  },
+  advanceReq: {
+    name: 'Advance reminder', to: 'customer', subject: 'Advance payment – PA {pa}',
+    body: 'Dear {contact},\n\nThis is a gentle reminder for the advance payment of {advance} against PA {pa} for the {model}.\n\nYour order will be released for manufacturing as soon as the advance is received. Please share the payment details once done.' + SIGN
+  },
+  receiptReq: {
+    name: 'Ask Accounts for receipt', to: 'accounts', subject: 'Payment receipt required – {customer} – PA {pa}',
+    body: 'Hi,\n\nPayment received from {customer} against PA {pa}:\nAmount: {lastAmount}\nType: {lastType}\nDate: {lastDate}\nMode: {lastMode}\n\nPlease issue the payment receipt so I can share it with the customer.' + SIGN_INT
+  },
+  receiptShare: {
+    name: 'Send receipt to customer', to: 'customer', subject: 'Payment receipt – PA {pa}',
+    body: 'Dear {contact},\n\nThank you for your payment of {lastAmount} received on {lastDate}.\nPlease find attached receipt {lastReceipt} against PA {pa}.\n\nTotal received: {received}\nBalance outstanding: {outstanding}' + SIGN
+  },
+  orderConfirmed: {
+    name: 'Order confirmed', to: 'customer', subject: 'Order confirmed – {model}',
+    body: 'Dear {contact},\n\nYour order for the {model} (PA {pa}) is confirmed and released for manufacturing.\nWork order no.: {wo}\nCommitted delivery date: {committed}\n\nTrack your order anytime: {trackLink}' + SIGN
+  },
+  mfgDateReq: {
+    name: 'Ask for ready date', to: 'mfg', subject: 'Ready date required – WO {wo} – {model}',
+    body: 'Hi,\n\nOrder released: {customer} – {model}\nPA: {pa} | WO: {wo}\nCommitted to customer: {committed}\nRequired ready date: {requestedMfg}\n\nPlease confirm the date by which this machine will be ready.' + SIGN_INT
+  },
+  mfgFollow: {
+    name: 'Status follow-up', to: 'mfg', subject: 'Status follow-up – WO {wo} – {customer}',
+    body: 'Hi,\n\nPlease share the current status of:\n{customer} – {model}\nWO: {wo} | Serial: {serial}\nConfirmed ready date: {confirmedMfg}\nCustomer delivery date: {committed}\n\nPlease update the current stage and shop-floor location, and tell me about any risk of delay.' + SIGN_INT
+  },
+  custProgress: {
+    name: 'Progress update', to: 'customer', subject: 'Order update – {model}',
+    body: 'Dear {contact},\n\nUpdate on your {model} (PA {pa}):\nCurrent stage: {stage}\nExpected ready date: {confirmedMfg}\n\nLive status: {trackLink}' + SIGN
+  },
+  custDelay: {
+    name: 'Revised date (delay)', to: 'customer', subject: 'Revised delivery date – {model}',
+    body: 'Dear {contact},\n\nWe regret to inform you that the delivery of your {model} (PA {pa}) needs to be rescheduled.\nRevised expected date: {confirmedMfg}\n\nWe are following up closely to deliver at the earliest and apologise for the inconvenience.' + SIGN
+  },
+  chinaBooking: {
+    name: 'China robot booking', to: 'planning', subject: 'Robot booking request – {customer} – WO {wo}',
+    body: 'Hi,\n\nPlease book the following imported item(s):\nCustomer: {customer}\nMachine: {model} | WO: {wo}\nRobot model: {robotModel}\nSpecial accessories: {accessories}\nRequired by: {accBy}\n\nPlease confirm the booking and expected arrival date.' + SIGN_INT
+  },
+  smartReq: {
+    name: 'Factory robot request', to: 'smart', subject: 'Robot requirement – {customer} – WO {wo}',
+    body: 'Hi,\n\nPlease plan the following robot:\nCustomer: {customer}\nMachine: {model} | WO: {wo}\nRobot model: {robotModel}\nAccessories: {accessories}\nRequired by: {accBy}\n\nPlease confirm the assembly / ready date.' + SIGN_INT
+  },
+  plateFollow: {
+    name: 'Adapter plate follow-up', to: 'mfg', subject: 'Adapter plate – WO {wo}',
+    body: 'Hi,\n\nAdapter plate needed for:\nMachine: {model} | WO: {wo}\nRobot: {robotModel}\nRequired by: {accBy}\n\nPlease confirm fabrication status and ready date.' + SIGN_INT
+  },
+  balanceReq: {
+    name: 'Payment due reminder', to: 'customer', subject: 'Payment due before dispatch – PA {pa}',
+    body: 'Dear {contact},\n\nYour {model} (PA {pa}) is nearly ready.\nAmount to be paid before dispatch: {dueNow}\nTotal outstanding: {outstanding}\n\nPlease arrange the payment so we can dispatch on time, and share the payment details once done.' + SIGN
+  },
+  daRelease: {
+    name: 'DA release email', to: 'dispatch', cc: 'accounts', subject: 'DA release – {customer} – WO {wo}',
+    body: 'Hi,\n\nPlease release the DA and arrange dispatch for:\nCustomer: {customer}\nMachine: {model}\nPA: {pa} | WO: {wo} | Serial: {serial}\n\nPayments received: {received} of {total} (pre-dispatch dues cleared).\nMachine and applicable robot / accessories are ready.' + SIGN_INT
+  },
+  dispatchCust: {
+    name: 'Dispatch confirmation', to: 'customer', subject: 'Dispatched – {model}',
+    body: 'Dear {contact},\n\nYour {model} (PA {pa}) was dispatched on {dispatchDate}.\nVehicle / LR details: {vehicle}\n\nThank you for your order.' + SIGN
+  }
+};
+
+function trackLink(o) {
+  const base = (Store.settings.trackBase || '').trim() || location.href.split(/[?#]/)[0];
+  return `${base}?track=${o.token}`;
+}
+function ctx(o) {
+  const m = money(o), s = Store.settings, pays = o.payments || [], last = pays[pays.length - 1] || {};
+  return {
     customer: o.customer || 'Customer', contact: o.contact || o.customer || 'Sir / Madam',
     model: o.machineModel || 'machine', specs: o.specs || 'As discussed', leadTime: o.leadTimeNote || '[availability]',
     pa: o.paNumber || '[PA no.]', wo: o.woNumber || '[WO no.]', serial: o.serialNumber || '[serial no.]',
