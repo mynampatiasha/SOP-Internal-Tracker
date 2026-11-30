@@ -375,3 +375,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--pri); outli
 .hist-list li small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
 .history .chips { padding-top: 10px; }
 .note.archived { margin-bottom: 10px; color: var(--text); background: #eef0f4; }
+         
