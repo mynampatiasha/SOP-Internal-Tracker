@@ -99,7 +99,6 @@ const ICONS = {
   rupee: '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>',
   truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   box: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
-  flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3"/><path d="M7 15h10"/>',
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
@@ -720,7 +719,7 @@ function renderCards() {
   const tile = TILES.find(t => t.k === f.k), segx = SEGS.find(x => x.k === f.k);
   const title = q ? `Search results for “${esc(App.search.trim())}”` : (tile ? tile.label : segx ? segx.label + ' orders' : f.label);
   const head = `<div class="list-head"><h2>${title}</h2><span>${list.length} order${list.length === 1 ? '' : 's'}</span></div>`;
-  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><span class="empty-ic">${ic('box')}</span><b>No orders yet</b>Tap “New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">${ic('flask')} Load sample orders to try it out</button></div>`; return; }
+  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><span class="empty-ic">${ic('box')}</span><b>No orders yet</b>Tap “New order” when a customer inquiry comes in.</div>`; return; }
   if (!list.length) { el.innerHTML = head + `<div class="empty"><span class="empty-ic">${ic(q ? 'search' : 'inbox')}</span><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
   el.innerHTML = head + `<div class="list">${list.map(card).join('')}</div>`;
 }
@@ -736,7 +735,7 @@ function card(o) {
     ${fu ? `<div class="fu-strip"><span class="pdot"></span><b>${fd < 0 ? `Follow-up ${-fd} day${fd < -1 ? 's' : ''} late` : 'Follow up today'}</b><span class="fu-act">${action}</span></div>` : ''}
     <div class="card-body">
       <div class="row"><strong class="name">${esc(o.customer)}</strong>${dueTag(o)}</div>
-      <div class="muted">${o.sample ? `<span class="sample-tag">${ic('flask')}Sample</span> ` : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
+      <div class="muted">${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
       <div class="segs" aria-label="${doneCount(o)} of ${STEPS.length} steps done">${STEPS.map((s, j) => `<i class="${o.done && o.done[s.key] ? 'd' : j === cur ? 'c' : ''}"></i>`).join('')}</div>
       <div class="row small"><span>${disp ? ic('checkCircle') + ' Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="money-due">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
       ${!disp && isSet(o.machineStatus) ? `<div class="mstatus"><b>Shop floor:</b> ${esc(o.machineStatus)}${o.bayNo ? ` <span class="bay">Bay ${esc(o.bayNo)}</span>` : ''}</div>` : ''}
@@ -1134,9 +1133,6 @@ function renderSettings(el) {
     <div class="panel">
       <div class="section-title" style="margin-top:0">Data</div>
       <button class="btn block" data-act="export">${ic('download')} Download backup (JSON)</button>
-      <div class="section-title">Testing</div>
-      <button class="btn block" data-act="loadSamples">${ic('flask')} Load 8 sample orders</button>
-      <button class="btn block" style="margin-top:8px" data-act="removeSamples">Remove sample orders</button>
       ${Store.mode === 'firebase' ? '<button class="btn block danger" style="margin-top:8px" data-act="logout">Sign out</button>' : ''}
     </div>
   </main>`;
@@ -1219,51 +1215,6 @@ async function renderTrack(token) {
   </main>`;
 }
 
-/* ---------------- Sample orders (for testing the overview) ---------------- */
-function makeSamples() {
-  const day = 86400000, now = Date.now();
-  const mk = (b, doneKeys, pays, extra) => {
-    const o = Object.assign({
-      id: uid(16), token: uid(24), sample: true, createdAt: now - 30 * day, done: {}, checks: {}, payments: [], log: [],
-      specs: 'Standard', leadTimeNote: 'Manufacture – 45 days', robotType: 'None', adapterPlate: 'No'
-    }, b, extra || {});
-    o.log.push({ t: o.createdAt, m: `Order created: ${o.customer} · ${o.machineModel}`, by: 'Sample data', item: 'order' });
-    doneKeys.forEach((k, i) => {
-      const st = STEP_BY_KEY[k], t = o.createdAt + (i + 1) * 3 * day;
-      (st.checks || []).forEach(c => { if (visible(c, o)) o.checks[c.k] = true; });
-      o.done[k] = t;
-      o.log.push({ t, m: `Step completed: ${st.title}`, by: 'Sample data', item: 'step', step: k });
-    });
-    (pays || []).forEach(p => {
-      const rec = Object.assign({ id: uid(10), mode: 'NEFT / RTGS', shared: true }, p);
-      o.payments.push(rec);
-      o.log.push({ t: now - 5 * day, m: `Payment recorded: ${inr(rec.amount)} · ${rec.type}`, by: 'Sample data', item: 'p:' + rec.id, step: rec.type === 'Advance' ? 'advance' : 'payment' });
-    });
-    const ci = curIdx(o);
-    o.nextAction = ci < STEPS.length ? STEPS[ci].action : '';
-    o.updatedAt = now;
-    return o;
-  };
-  const pa = (n, total, adv, due) => ({ paNumber: 'PA-' + n, totalAmount: total, advanceRequired: adv, dueBeforeDispatch: due ?? '' });
-  return [
-    mk({ customer: 'Shree Ganesh Plastics', contact: 'Mr. Patel', phone: '9876500001', city: 'Ahmedabad', machineModel: 'IM-250 Servo', ...pa(1101, 1180000, 200000), woNumber: 'WO-5501', releaseDate: addDays(-25), committedDate: addDays(-3), requestedMfgDate: addDays(-6), confirmedMfgDate: addDays(2), mfgStatus: 'Testing / trial', location: 'Bay 2, Line A', followUp: addDays(0) },
-      ['inquiry', 'pa', 'advance', 'release', 'acc'], [{ type: 'Advance', amount: 200000, date: addDays(-26), receiptNo: 'R-301' }]),
-    mk({ customer: 'Om Sai Polymers', contact: 'Mrs. Desai', phone: '9876500002', city: 'Pune', machineModel: 'IM-180', ...pa(1102, 950000, 150000), woNumber: 'WO-5502', serialNumber: 'SN-18-0442', releaseDate: addDays(-30), committedDate: addDays(5), requestedMfgDate: addDays(1), confirmedMfgDate: addDays(1), mfgStatus: 'Ready', location: 'Dispatch bay', followUp: addDays(0) },
-      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc'], [{ type: 'Advance', amount: 150000, date: addDays(-31), receiptNo: 'R-288' }]),
-    mk({ customer: 'Krishna Packaging', contact: 'Mr. Rao', phone: '9876500003', city: 'Hyderabad', machineModel: 'IM-350 Servo + Robot', ...pa(1103, 2450000, 500000), woNumber: 'WO-5490', serialNumber: 'SN-35-0119', releaseDate: addDays(-50), committedDate: addDays(2), requestedMfgDate: addDays(-2), confirmedMfgDate: addDays(-1), mfgStatus: 'Ready', robotType: 'Imported (China)', robotModel: 'SR-6 Sprue Picker', adapterPlate: 'Yes', followUp: addDays(0) },
-      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc', 'payment'], [{ type: 'Advance', amount: 500000, date: addDays(-52), receiptNo: 'R-250' }, { type: 'Balance', amount: 1950000, date: addDays(-1), receiptNo: 'R-331' }]),
-    mk({ customer: 'Balaji Moulders', contact: 'Mr. Iyer', phone: '9876500004', city: 'Chennai', machineModel: 'IM-120', ...pa(1088, 720000, 100000), woNumber: 'WO-5460', serialNumber: 'SN-12-0871', releaseDate: addDays(-60), committedDate: addDays(-8), requestedMfgDate: addDays(-15), confirmedMfgDate: addDays(-14), mfgStatus: 'Ready', dispatchDate: addDays(-7), vehicle: 'TN-09-AB-4521 / LR 77812', followUp: '' },
-      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc', 'payment', 'dispatch'], [{ type: 'Advance', amount: 100000, date: addDays(-61), receiptNo: 'R-210' }, { type: 'Balance', amount: 620000, date: addDays(-9), receiptNo: 'R-318' }]),
-    mk({ customer: 'Mahalaxmi Industries', contact: 'Mr. Shah', phone: '9876500005', city: 'Surat', machineModel: 'IM-450 Servo', specs: 'Bigger screw, hot runner ready', followUp: addDays(0) }, []),
-    mk({ customer: 'Precision Caps Pvt Ltd', contact: 'Ms. Nair', phone: '9876500006', city: 'Kochi', machineModel: 'IM-220', ...pa(1105, 1050000, 210000), committedDate: addDays(35), followUp: addDays(-1) },
-      ['inquiry', 'pa']),
-    mk({ customer: 'Vishwakarma Plast', contact: 'Mr. Joshi', phone: '9876500007', city: 'Nashik', machineModel: 'IM-280 + Robot', ...pa(1099, 1650000, 300000), woNumber: 'WO-5510', releaseDate: addDays(-10), committedDate: addDays(25), requestedMfgDate: addDays(18), confirmedMfgDate: addDays(20), mfgStatus: 'Assembly', location: 'Bay 1', robotType: 'Factory-made (Smart Solution)', robotModel: 'SS-3 Axis', adapterPlate: 'Yes', accExpected: addDays(15), followUp: addDays(3) },
-      ['inquiry', 'pa', 'advance', 'release'], [{ type: 'Advance', amount: 300000, date: addDays(-11), receiptNo: 'R-322' }]),
-    mk({ customer: 'Sunrise Containers', contact: 'Mr. Kulkarni', phone: '9876500008', city: 'Kolhapur', machineModel: 'IM-160', ...pa(1100, 880000, 180000, 500000), paymentTerms: 'Balance ₹3,80,000 on OA in 4 EMIs after dispatch', woNumber: 'WO-5512', releaseDate: addDays(-5), committedDate: addDays(40), requestedMfgDate: addDays(32), followUp: addDays(1) },
-      ['inquiry', 'pa', 'advance', 'release', 'acc'], [{ type: 'Advance', amount: 180000, date: addDays(-6), receiptNo: 'R-327' }])
-  ];
-}
-
 /* ---------------- Events ---------------- */
 const ACTIONS = {
   new: () => openNewOrder(),
@@ -1340,19 +1291,6 @@ const ACTIONS = {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: Store.settings, orders: Store.orders }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sop-internal-tracker-backup-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  },
-  loadSamples: async () => {
-    if (Store.orders.some(o => o.sample)) return toast('Sample orders are already loaded');
-    const list = makeSamples();
-    for (const o of list) await Store.saveOrder(o);
-    App.filter = 'active'; location.hash = '#/'; render(); toast('8 sample orders added');
-  },
-  removeSamples: async () => {
-    const list = Store.orders.filter(o => o.sample);
-    if (!list.length) return toast('No sample orders to remove');
-    if (!confirm(`Remove ${list.length} sample orders? Your real orders are not touched.`)) return;
-    for (const o of list) await Store.deleteOrder(o);
-    render(); toast('Sample orders removed');
   },
   logout: () => { if (confirm('Sign out?')) Store.auth.signOut(); },
   reload: () => { const tk = new URLSearchParams(location.search).get('track'); if (tk) renderTrack(tk); }

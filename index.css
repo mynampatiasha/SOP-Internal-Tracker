@@ -67,8 +67,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pill .n .i { width: 15px; height: 15px; stroke-width: 3; }
 .auto li .i { stroke-width: 3; }
 .fab .i { width: 20px; height: 20px; stroke-width: 2.5; }
-.sample-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--teal); background: var(--teal-50); padding: 1px 7px 1px 5px; border-radius: 6px; vertical-align: 1px; }
-.sample-tag .i { width: 12px; height: 12px; }
 .loading { padding: 40vh 20px 0; text-align: center; color: var(--muted); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
