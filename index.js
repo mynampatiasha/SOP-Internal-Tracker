@@ -576,45 +576,108 @@ function sortOrders(list) {
   if (App.filter === 'follow') return list.sort((a, b) => String(a.followUp).localeCompare(String(b.followUp)) || key(a) - key(b));
   return list.sort((a, b) => (isDispatched(a) - isDispatched(b)) || key(a) - key(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
 }
+function greeting() {
+  const h = new Date().getHours();
+  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const name = Store.settings.sender || (Store.user && Store.user.email ? Store.user.email.split('@')[0] : '');
+  return part + (name ? ', ' + name : '');
+}
 function renderList(el) {
   el.innerHTML = `
   <header class="topbar">
+    <span class="logo" aria-hidden="true">OD</span>
     <div class="brand">Order Desk<small>${esc(Store.settings.company || 'Machine order follow-up')}</small></div>
     <a class="icon-btn" href="#/settings" aria-label="Settings">⚙︎</a>
   </header>
   ${Store.mode === 'local' ? '<div class="banner">Saved on this device only. Add your Firebase settings in index.js to share orders across devices and with customers.</div>' : ''}
-  <main class="wrap">
-    <input class="search" type="search" id="search" placeholder="Search customer, PA, WO, model…" value="${esc(App.search)}" autocomplete="off">
-    <div class="chips" id="chips"></div>
-    <div id="list"></div>
+  <main class="wrap wide">
+    <div class="hello"><h1>${esc(greeting())}</h1><p>${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+    <div class="dash">
+      <aside class="dash-side" id="fuPanel"></aside>
+      <section class="dash-main">
+        <div class="stats" id="stats"></div>
+        <div class="toolbar">
+          <input class="search" type="search" id="search" placeholder="Search customer, PA, WO, model, city…" value="${esc(App.search)}" autocomplete="off">
+          <div class="seg" id="seg" role="tablist"></div>
+        </div>
+        <div id="list"></div>
+      </section>
+    </div>
   </main>
   <button class="fab" data-act="new">＋ New order</button>`;
   renderCards();
 }
+const TILES = [
+  { k: 'follow', label: 'Follow-ups due', icon: '⏰', tone: 'amber' },
+  { k: 'overdue', label: 'Overdue delivery', icon: '⚠', tone: 'red' },
+  { k: 'soon', label: 'Due in 7 days', icon: '📅', tone: 'orange' },
+  { k: 'pay', label: 'Payment to collect', icon: '₹', tone: 'teal' },
+  { k: 'da', label: 'Ready for DA', icon: '🚚', tone: 'violet' },
+  { k: 'active', label: 'Active orders', icon: '📦', tone: 'indigo' }
+];
+const SEGS = [{ k: 'active', label: 'Active' }, { k: 'done', label: 'Dispatched' }, { k: 'all', label: 'All' }, { k: 'archived', label: 'Archived' }];
+function fuPanelHtml() {
+  const live = Store.orders.filter(o => !o.archived && !isDispatched(o) && isSet(o.followUp));
+  const due = live.filter(o => o.followUp <= todayStr()).sort((a, b) => a.followUp.localeCompare(b.followUp) || String(a.customer).localeCompare(String(b.customer)));
+  const tomorrow = live.filter(o => o.followUp === addDays(1)).length;
+  if (!due.length) {
+    return `<div class="fu-panel clear"><div class="fu-head"><span class="fu-ic">✓</span><div><b>No follow-ups due</b><small>${tomorrow ? `${tomorrow} due tomorrow` : 'You are all caught up'}</small></div></div></div>`;
+  }
+  const late = due.filter(o => o.followUp < todayStr()).length;
+  return `<div class="fu-panel">
+    <div class="fu-head"><span class="fu-ic ring">⏰</span><div><b>${due.length} follow-up${due.length > 1 ? 's' : ''} due</b><small>${late ? `<span class="late-n">${late} late</span> · ` : ''}${due.length - late} today${tomorrow ? ` · ${tomorrow} tomorrow` : ''}</small></div></div>
+    <div class="fu-list">${due.map(o => {
+      const d = daysFromToday(o.followUp), st = STEPS[curIdx(o)];
+      return `<a class="fu-item ${d < 0 ? 'late' : ''}" href="#/o/${esc(o.id)}">
+        <div class="fu-main"><b>${esc(o.customer)}</b><small>${esc(o.nextAction || (st ? st.action : ''))}</small></div>
+        <span class="fu-badge">${d < 0 ? `${-d}d late` : 'Today'}</span></a>`;
+    }).join('')}</div>
+  </div>`;
+}
 function renderCards() {
   const q = App.search.trim().toLowerCase();
   const base = Store.orders.filter(o => !q || [o.customer, o.contact, o.phone, o.paNumber, o.woNumber, o.serialNumber, o.machineModel, o.city].some(v => String(v || '').toLowerCase().includes(q)));
-  const chips = $('#chips');
-  if (chips) chips.innerHTML = FILTERS.map(f => `<button class="chip ${App.filter === f.k && !q ? 'on' : ''} ${f.tone || ''}" data-act="filter" data-k="${f.k}">${f.label} <b>${base.filter(f.test).length}</b></button>`).join('');
-  const f = FILTERS.find(x => x.k === App.filter) || FILTERS[0];
+  const F = k => FILTERS.find(x => x.k === k);
+  const cnt = k => base.filter(F(k).test).length;
+  const fp = $('#fuPanel'); if (fp) fp.innerHTML = fuPanelHtml();
+  const stats = $('#stats');
+  if (stats) stats.innerHTML = TILES.map(t => {
+    const n = cnt(t.k);
+    return `<button class="stat ${t.tone} ${App.filter === t.k && !q ? 'on' : ''} ${n ? '' : 'zero'} ${t.k === 'follow' && n ? 'alert' : ''}" data-act="filter" data-k="${t.k}">
+      <span class="ic" aria-hidden="true">${t.icon}</span><b>${n}</b><span class="t">${t.label}</span></button>`;
+  }).join('');
+  const seg = $('#seg');
+  if (seg) seg.innerHTML = SEGS.map(x => `<button class="${App.filter === x.k && !q ? 'on' : ''}" data-act="filter" data-k="${x.k}">${x.label} <b>${cnt(x.k)}</b></button>`).join('');
+  if (seg) { const on = seg.querySelector('.on'); seg.scrollLeft = on ? Math.max(0, on.offsetLeft - 8) : 0; }
+  const f = F(App.filter) || FILTERS[0];
   // While searching, look through every order (any status), not just the selected filter.
   const list = sortOrders(q ? base.slice() : base.filter(f.test));
   const el = $('#list'); if (!el) return;
-  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><b>No orders yet</b>Tap “＋ New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">🧪 Load sample orders to try it out</button></div>`; return; }
-  if (!list.length) { el.innerHTML = `<div class="empty"><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
-  el.innerHTML = `<div class="list">${list.map(card).join('')}</div>`;
+  const tile = TILES.find(t => t.k === f.k), segx = SEGS.find(x => x.k === f.k);
+  const title = q ? `Search results for “${esc(App.search.trim())}”` : (tile ? tile.label : segx ? segx.label + ' orders' : f.label);
+  const head = `<div class="list-head"><h2>${title}</h2><span>${list.length} order${list.length === 1 ? '' : 's'}</span></div>`;
+  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><span class="empty-ic">📦</span><b>No orders yet</b>Tap “＋ New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">🧪 Load sample orders to try it out</button></div>`; return; }
+  if (!list.length) { el.innerHTML = head + `<div class="empty"><span class="empty-ic">${q ? '🔍' : '✨'}</span><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
+  el.innerHTML = head + `<div class="list">${list.map(card).join('')}</div>`;
 }
 function card(o) {
-  const i = curIdx(o), st = STEPS[i], m = money(o), disp = isDispatched(o);
-  const pct = Math.round(doneCount(o) / STEPS.length * 100);
+  const i = curIdx(o), st = STEPS[i], m = money(o), disp = isDispatched(o), cur = curIdx(o);
   const payDue = !disp && o.done && o.done.pa && (o.done.advance ? m.dueNow : m.advancePending);
-  return `<a class="card" href="#/o/${esc(o.id)}">
-    <div class="row"><strong class="name">${esc(o.customer)}</strong>${dueTag(o)}</div>
-    <div class="muted">${o.sample ? '🧪 ' : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
-    <div class="progress"><span style="width:${pct}%"></span></div>
-    <div class="row small"><span>${disp ? 'Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="warn-text">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
-    ${!disp ? `<div class="next">Next: ${esc(o.nextAction || st.action)}</div>` : ''}
-    ${!disp && isSet(o.followUp) ? `<div class="follow ${o.followUp <= todayStr() ? 'now' : ''}">⏰ Follow up: ${followLabel(o.followUp)}</div>` : ''}
+  const fd = !disp && !o.archived && isSet(o.followUp) ? daysFromToday(o.followUp) : null;
+  const fu = fd === null ? '' : fd < 0 ? 'fu-late' : fd === 0 ? 'fu-today' : '';
+  const dd = daysFromToday(o.committedDate);
+  const tone = o.archived ? 'mute' : disp ? 'ok' : dd !== null && dd < 0 ? 'bad' : dd !== null && dd <= 7 ? 'warn' : 'pri';
+  const action = esc(o.nextAction || (st ? st.action : ''));
+  return `<a class="card tone-${tone} ${fu}" href="#/o/${esc(o.id)}">
+    ${fu ? `<div class="fu-strip"><span class="pdot"></span><b>${fd < 0 ? `Follow-up ${-fd} day${fd < -1 ? 's' : ''} late` : 'Follow up today'}</b><span class="fu-act">${action}</span></div>` : ''}
+    <div class="card-body">
+      <div class="row"><strong class="name">${esc(o.customer)}</strong>${dueTag(o)}</div>
+      <div class="muted">${o.sample ? '🧪 ' : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
+      <div class="segs" aria-label="${doneCount(o)} of ${STEPS.length} steps done">${STEPS.map((s, j) => `<i class="${o.done && o.done[s.key] ? 'd' : j === cur ? 'c' : ''}"></i>`).join('')}</div>
+      <div class="row small"><span>${disp ? '✓ Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="money-due">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
+      ${!disp && !fu ? `<div class="next">→ ${action}</div>` : ''}
+      ${!disp && fd !== null && fd > 0 ? `<div class="follow">⏰ Follow up ${fd === 1 ? 'tomorrow' : 'on ' + fmtDate(o.followUp)}</div>` : ''}
+    </div>
   </a>`;
 }
 
@@ -634,18 +697,24 @@ function renderOrder(el) {
     <div class="brand"><span>${esc(o.customer)}</span><small>${esc(o.machineModel || '')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}</small></div>
     <button class="icon-btn" data-act="more" aria-label="More options">⋯</button>
   </header>
-  <main class="wrap">
+  <main class="wrap wide">
     ${o.archived ? `<div class="note archived">🗄 This order is archived (${fmtDT(o.archivedAt)}). All data and history are kept. <button class="link" data-act="restore">Restore</button></div>` : ''}
+    <div class="detail">
+    <aside class="side">
     <section class="summary" id="summary">${summaryHtml(o)}</section>
     <div class="quick">
       ${o.phone ? `<a class="btn sm" href="tel:${esc(o.phone)}">📞 Call</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.phone, '')}">💬 WhatsApp</a>` : ''}
       <button class="btn sm" data-act="share">🔗 Customer link</button>
       <button class="btn sm" data-act="editCustomer">✎ Customer</button>
     </div>
-    <section class="followup" id="followup">${followupHtml(o)}</section>
+    <section class="followup ${fuClass(o)}" id="followup">${followupHtml(o)}</section>
+    </aside>
+    <div class="main">
     <nav class="stepper" id="stepper" aria-label="Steps">${stepperHtml(o)}</nav>
     <section class="panel" id="step">${stepHtml(o)}</section>
+    </div>
     <details class="history" id="history" ${App.histOpen ? 'open' : ''}><summary>Full history (<span id="histN">${(o.log || []).length}</span>)</summary><div id="histBody">${historyPanelHtml(o)}</div></details>
+    </div>
   </main>`;
   window.scrollTo(0, y);
   centerPill();
@@ -674,12 +743,20 @@ function historyPanelHtml(o) {
 function openHistory(o, title, entries) {
   openModal(title, histListHtml(entries));
 }
+function fuClass(o) {
+  if (isDispatched(o) || o.archived || !isSet(o.followUp)) return '';
+  const d = daysFromToday(o.followUp);
+  return d < 0 ? 'late' : d === 0 ? 'today' : '';
+}
+function paintFollowup(o) { const f = $('#followup'); if (f) { f.className = 'followup ' + fuClass(o); f.innerHTML = followupHtml(o); } }
 function followupHtml(o) {
   if (isDispatched(o)) return `<div class="top"><span class="lbl">Follow-up</span><span class="ok-text"><b>Order dispatched ✓</b></span></div>`;
   const d = daysFromToday(o.followUp);
   const cls = d === null ? '' : d < 0 ? 'late' : d === 0 ? 'today' : '';
   const st = STEPS[curIdx(o)];
-  return `
+  const alert = cls === 'late' ? `<div class="fu-alert"><span class="pdot"></span>Follow-up ${-d} day${d < -1 ? 's' : ''} late – do it now</div>`
+    : cls === 'today' ? `<div class="fu-alert"><span class="pdot"></span>Follow up today</div>` : '';
+  return `${alert}
     <div class="top"><span class="lbl">Next follow-up ${histBtn(o, 'f:followUp')} ${histBtn(o, 'f:nextAction')}</span><span class="when ${cls}">${isSet(o.followUp) ? followLabel(o.followUp) : 'Not set'}</span></div>
     <input type="text" data-field="nextAction" value="${esc(o.nextAction || '')}" placeholder="${esc(st ? st.action : 'Next action')}" aria-label="Next action">
     <div class="quick">
@@ -998,13 +1075,14 @@ function renderSettings(el) {
 
 /* ---------------- Login (Firebase mode) ---------------- */
 function renderLogin(el) {
-  el.innerHTML = `<div class="auth"><form class="panel" id="lform">
-    <h1>Order Desk</h1><p class="muted" style="margin:0 0 16px">Sign in to manage orders.</p>
+  el.innerHTML = `<div class="auth-bg"><div class="auth"><form class="panel" id="lform">
+    <span class="logo big" aria-hidden="true">OD</span>
+    <h1>Order Desk</h1><p class="muted" style="margin:0 0 18px">Sign in with the email and password given by your admin.</p>
     <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required></label>
     <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
     <div class="err" id="lerr"></div>
     <button class="btn primary block" type="submit">Sign in</button>
-  </form></div>`;
+  </form></div></div>`;
   $('#lform').addEventListener('submit', async e => {
     e.preventDefault();
     const d = readForm(e.target), btn = e.target.querySelector('button');
@@ -1147,7 +1225,7 @@ const ACTIONS = {
     const o = curOrder(); if (!o) return;
     const nv = addDays(+b.dataset.d);
     if (nv !== o.followUp) { logChange(o, 'followUp', 'Follow-up date', o.followUp, nv, 'date'); o.followUp = nv; Store.saveOrder(o); }
-    $('#followup').innerHTML = followupHtml(o); refreshParts(o); toast('Follow-up: ' + followLabel(o.followUp));
+    paintFollowup(o); refreshParts(o); toast('Follow-up: ' + followLabel(o.followUp));
   },
   hist: b => {
     const o = curOrder(); if (!o) return;
@@ -1226,7 +1304,7 @@ document.addEventListener('change', e => {
     logChange(o, k, label, old, v, type, inFollow ? {} : { step: stepKeyNow() });
     o[k] = v;
     Store.saveOrder(o);
-    if (k === 'followUp') $('#followup').innerHTML = followupHtml(o);
+    if (k === 'followUp') paintFollowup(o);
     if (spec && spec.re) { $('#step').innerHTML = stepHtml(o); }
     refreshParts(o);
   } else if (t.dataset.check) {
