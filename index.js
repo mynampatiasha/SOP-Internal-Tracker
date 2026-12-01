@@ -331,148 +331,6 @@ function trackLink(o) {
 function ctx(o) {
   const m = money(o), s = Store.settings, pays = o.payments || [], last = pays[pays.length - 1] || {};
   return {
-    customer: o.customer || 'Customer', contache manufacturing head, then follow up regularly until the machine is ready.',
-    fields: [
-      { k: 'requestedMfgDate', label: 'Ready date you need', type: 'date', req: true },
-      { k: 'confirmedMfgDate', label: 'Date confirmed by manufacturing head', type: 'date', req: true },
-      { k: 'mfgStatus', label: 'Current stage', type: 'select', opts: MFG_STAGES },
-      { k: 'location', label: 'Shop floor location / position', type: 'text' }
-    ],
-    checks: [{ k: 'machineReady', label: 'Machine is ready', req: true }],
-    templates: ['mfgDateReq', 'mfgFollow', 'custProgress', 'custDelay']
-  },
-  {
-    key: 'acc', title: 'Robot & accessories', cust: 'Robot & accessories', parallel: true,
-    action: 'Book the robot / follow up on accessories',
-    help: 'Book or request the robot, and follow up on adapter plates and other accessories so nothing delays dispatch.',
-    fields: [
-      { k: 'robotType', label: 'Robot', type: 'select', req: true, re: true, opts: ['None', 'Imported (China)', 'Factory-made (Smart Solution)'] },
-      { k: 'robotModel', label: 'Robot model', type: 'text', req: needsRobot, show: needsRobot },
-      { k: 'adapterPlate', label: 'Adapter plate needed?', type: 'select', req: true, re: true, opts: ['No', 'Yes'] },
-      { k: 'accessories', label: 'Other special accessories', type: 'textarea', re: true },
-      { k: 'accExpected', label: 'Expected arrival / ready date', type: 'date', show: accNeeded }
-    ],
-    checks: [
-      { k: 'robotRequested', label: 'Booking / requirement email sent', req: needsRobot, show: needsRobot },
-      { k: 'robotReady', label: 'Robot arrived / assembled', req: needsRobot, show: needsRobot },
-      { k: 'plateReady', label: 'Adapter plate fabricated', req: needsPlate, show: needsPlate },
-      { k: 'accReady', label: 'All accessories ready', req: o => isSet(o.accessories), show: o => isSet(o.accessories) }
-    ],
-    templates: ['chinaBooking', 'smartReq', 'plateFollow']
-  },
-  {
-    key: 'payment', title: 'Payment', cust: 'Balance payment',
-    action: 'Collect the payment due before dispatch',
-    help: 'As the machine gets close to ready, collect the payment due before dispatch and send a receipt for each one.',
-    payments: true,
-    auto: ['dueCleared', 'receiptsShared'],
-    templates: ['balanceReq', 'receiptReq', 'receiptShare']
-  },
-  {
-    key: 'dispatch', title: 'DA & dispatch', cust: 'Dispatched',
-    action: 'Send the DA release email and dispatch',
-    help: 'When everything below is green, send the DA release email and dispatch the machine.',
-    fields: [
-      { k: 'serialNumber', label: 'Machine serial number', type: 'text', req: true },
-      { k: 'dispatchDate', label: 'Dispatch date', type: 'date', req: true },
-      { k: 'vehicle', label: 'Vehicle / LR details', type: 'text' }
-    ],
-    checks: [
-      { k: 'idsVerified', label: 'PA, work order & serial number verified', req: true },
-      { k: 'daSent', label: 'DA release email sent', req: true }
-    ],
-    auto: ['mfgDone', 'accDone', 'dueCleared', 'receiptsShared'],
-    templates: ['daRelease', 'dispatchCust']
-  }
-];
-const STEP_BY_KEY = {};
-STEPS.forEach(s => { STEP_BY_KEY[s.key] = s; });
-const CHECK_STEP = {};
-STEPS.forEach(s => (s.checks || []).forEach(c => { CHECK_STEP[c.k] = { step: s.key, label: c.label }; }));
-const ALL_FIELDS = {};
-STEPS.forEach(s => (s.fields || []).forEach(f => { ALL_FIELDS[f.k] = f; }));
-
-/* ---------------- Ready-made messages ---------------- */
-const SIGN = '\n\nRegards,\n{sender}\n{company}';
-const SIGN_INT = '\n\nThanks,\n{sender}';
-const TEMPLATES = {
-  availability: {
-    name: 'Availability & delivery', to: 'customer', subject: 'Availability – {model}',
-    body: 'Dear {contact},\n\nThank you for your inquiry for the {model}.\n\nSpecifications: {specs}\nAvailability / delivery: {leadTime}\n\nPlease confirm if you would like to go ahead. We will then share the proforma (PA) with price and payment terms.' + SIGN
-  },
-  priceSheetReq: {
-    name: 'Ask for price sheet', to: 'sales', subject: 'Price sheet required – {customer} – {model}',
-    body: 'Hi,\n\n{customer} has confirmed interest in the {model}.\nSpecifications / options: {specs}\n\nPlease share the price sheet so I can prepare the PA.' + SIGN_INT
-  },
-  paShare: {
-    name: 'Send PA to customer', to: 'customer', subject: 'Proforma {pa} – {model}',
-    body: 'Dear {contact},\n\nPlease find attached our proforma (PA) {pa} for the {model}.\n\nOrder value (incl. GST): {total}\nAdvance to confirm the order: {advance}\nTo be paid before dispatch: {dueBeforeDispatch}\nPayment terms: {terms}\nCommitted delivery date: {committed}\n\nOnce the advance is paid, please share the payment details and we will release your order.\n\nTrack your order anytime: {trackLink}' + SIGN
-  },
-  advanceReq: {
-    name: 'Advance reminder', to: 'customer', subject: 'Advance payment – PA {pa}',
-    body: 'Dear {contact},\n\nThis is a gentle reminder for the advance payment of {advance} against PA {pa} for the {model}.\n\nYour order will be released for manufacturing as soon as the advance is received. Please share the payment details once done.' + SIGN
-  },
-  receiptReq: {
-    name: 'Ask Accounts for receipt', to: 'accounts', subject: 'Payment receipt required – {customer} – PA {pa}',
-    body: 'Hi,\n\nPayment received from {customer} against PA {pa}:\nAmount: {lastAmount}\nType: {lastType}\nDate: {lastDate}\nMode: {lastMode}\n\nPlease issue the payment receipt so I can share it with the customer.' + SIGN_INT
-  },
-  receiptShare: {
-    name: 'Send receipt to customer', to: 'customer', subject: 'Payment receipt – PA {pa}',
-    body: 'Dear {contact},\n\nThank you for your payment of {lastAmount} received on {lastDate}.\nPlease find attached receipt {lastReceipt} against PA {pa}.\n\nTotal received: {received}\nBalance outstanding: {outstanding}' + SIGN
-  },
-  orderConfirmed: {
-    name: 'Order confirmed', to: 'customer', subject: 'Order confirmed – {model}',
-    body: 'Dear {contact},\n\nYour order for the {model} (PA {pa}) is confirmed and released for manufacturing.\nWork order no.: {wo}\nCommitted delivery date: {committed}\n\nTrack your order anytime: {trackLink}' + SIGN
-  },
-  mfgDateReq: {
-    name: 'Ask for ready date', to: 'mfg', subject: 'Ready date required – WO {wo} – {model}',
-    body: 'Hi,\n\nOrder released: {customer} – {model}\nPA: {pa} | WO: {wo}\nCommitted to customer: {committed}\nRequired ready date: {requestedMfg}\n\nPlease confirm the date by which this machine will be ready.' + SIGN_INT
-  },
-  mfgFollow: {
-    name: 'Status follow-up', to: 'mfg', subject: 'Status follow-up – WO {wo} – {customer}',
-    body: 'Hi,\n\nPlease share the current status of:\n{customer} – {model}\nWO: {wo} | Serial: {serial}\nConfirmed ready date: {confirmedMfg}\nCustomer delivery date: {committed}\n\nPlease update the current stage and shop-floor location, and tell me about any risk of delay.' + SIGN_INT
-  },
-  custProgress: {
-    name: 'Progress update', to: 'customer', subject: 'Order update – {model}',
-    body: 'Dear {contact},\n\nUpdate on your {model} (PA {pa}):\nCurrent stage: {stage}\nExpected ready date: {confirmedMfg}\n\nLive status: {trackLink}' + SIGN
-  },
-  custDelay: {
-    name: 'Revised date (delay)', to: 'customer', subject: 'Revised delivery date – {model}',
-    body: 'Dear {contact},\n\nWe regret to inform you that the delivery of your {model} (PA {pa}) needs to be rescheduled.\nRevised expected date: {confirmedMfg}\n\nWe are following up closely to deliver at the earliest and apologise for the inconvenience.' + SIGN
-  },
-  chinaBooking: {
-    name: 'China robot booking', to: 'planning', subject: 'Robot booking request – {customer} – WO {wo}',
-    body: 'Hi,\n\nPlease book the following imported item(s):\nCustomer: {customer}\nMachine: {model} | WO: {wo}\nRobot model: {robotModel}\nSpecial accessories: {accessories}\nRequired by: {accBy}\n\nPlease confirm the booking and expected arrival date.' + SIGN_INT
-  },
-  smartReq: {
-    name: 'Factory robot request', to: 'smart', subject: 'Robot requirement – {customer} – WO {wo}',
-    body: 'Hi,\n\nPlease plan the following robot:\nCustomer: {customer}\nMachine: {model} | WO: {wo}\nRobot model: {robotModel}\nAccessories: {accessories}\nRequired by: {accBy}\n\nPlease confirm the assembly / ready date.' + SIGN_INT
-  },
-  plateFollow: {
-    name: 'Adapter plate follow-up', to: 'mfg', subject: 'Adapter plate – WO {wo}',
-    body: 'Hi,\n\nAdapter plate needed for:\nMachine: {model} | WO: {wo}\nRobot: {robotModel}\nRequired by: {accBy}\n\nPlease confirm fabrication status and ready date.' + SIGN_INT
-  },
-  balanceReq: {
-    name: 'Payment due reminder', to: 'customer', subject: 'Payment due before dispatch – PA {pa}',
-    body: 'Dear {contact},\n\nYour {model} (PA {pa}) is nearly ready.\nAmount to be paid before dispatch: {dueNow}\nTotal outstanding: {outstanding}\n\nPlease arrange the payment so we can dispatch on time, and share the payment details once done.' + SIGN
-  },
-  daRelease: {
-    name: 'DA release email', to: 'dispatch', cc: 'accounts', subject: 'DA release – {customer} – WO {wo}',
-    body: 'Hi,\n\nPlease release the DA and arrange dispatch for:\nCustomer: {customer}\nMachine: {model}\nPA: {pa} | WO: {wo} | Serial: {serial}\n\nPayments received: {received} of {total} (pre-dispatch dues cleared).\nMachine and applicable robot / accessories are ready.' + SIGN_INT
-  },
-  dispatchCust: {
-    name: 'Dispatch confirmation', to: 'customer', subject: 'Dispatched – {model}',
-    body: 'Dear {contact},\n\nYour {model} (PA {pa}) was dispatched on {dispatchDate}.\nVehicle / LR details: {vehicle}\n\nThank you for your order.' + SIGN
-  }
-};
-
-function trackLink(o) {
-  const base = (Store.settings.trackBase || '').trim() || location.href.split(/[?#]/)[0];
-  return `${base}?track=${o.token}`;
-}
-function ctx(o) {
-  const m = money(o), s = Store.settings, pays = o.payments || [], last = pays[pays.length - 1] || {};
-  return {
     customer: o.customer || 'Customer', contact: o.contact || o.customer || 'Sir / Madam',
     model: o.machineModel || 'machine', specs: o.specs || 'As discussed', leadTime: o.leadTimeNote || '[availability]',
     pa: o.paNumber || '[PA no.]', wo: o.woNumber || '[WO no.]', serial: o.serialNumber || '[serial no.]',
@@ -737,11 +595,12 @@ function renderCards() {
   const q = App.search.trim().toLowerCase();
   const base = Store.orders.filter(o => !q || [o.customer, o.contact, o.phone, o.paNumber, o.woNumber, o.serialNumber, o.machineModel, o.city].some(v => String(v || '').toLowerCase().includes(q)));
   const chips = $('#chips');
-  if (chips) chips.innerHTML = FILTERS.map(f => `<button class="chip ${App.filter === f.k ? 'on' : ''} ${f.tone || ''}" data-act="filter" data-k="${f.k}">${f.label} <b>${base.filter(f.test).length}</b></button>`).join('');
+  if (chips) chips.innerHTML = FILTERS.map(f => `<button class="chip ${App.filter === f.k && !q ? 'on' : ''} ${f.tone || ''}" data-act="filter" data-k="${f.k}">${f.label} <b>${base.filter(f.test).length}</b></button>`).join('');
   const f = FILTERS.find(x => x.k === App.filter) || FILTERS[0];
-  const list = sortOrders(base.filter(f.test));
+  // While searching, look through every order (any status), not just the selected filter.
+  const list = sortOrders(q ? base.slice() : base.filter(f.test));
   const el = $('#list'); if (!el) return;
-  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><b>No orders yet</b>Tap “＋ New order” when a customer inquiry comes in.</div>`; return; }
+  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><b>No orders yet</b>Tap “＋ New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">🧪 Load sample orders to try it out</button></div>`; return; }
   if (!list.length) { el.innerHTML = `<div class="empty"><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
   el.innerHTML = `<div class="list">${list.map(card).join('')}</div>`;
 }
@@ -751,9 +610,9 @@ function card(o) {
   const payDue = !disp && o.done && o.done.pa && (o.done.advance ? m.dueNow : m.advancePending);
   return `<a class="card" href="#/o/${esc(o.id)}">
     <div class="row"><strong class="name">${esc(o.customer)}</strong>${dueTag(o)}</div>
-    <div class="muted">${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
+    <div class="muted">${o.sample ? '🧪 ' : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
     <div class="progress"><span style="width:${pct}%"></span></div>
-    <div class="row small"><span>${disp ? 'Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="warn-text">${inr(payDue)} due</span>` : ''}</div>
+    <div class="row small"><span>${disp ? 'Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="warn-text">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
     ${!disp ? `<div class="next">Next: ${esc(o.nextAction || st.action)}</div>` : ''}
     ${!disp && isSet(o.followUp) ? `<div class="follow ${o.followUp <= todayStr() ? 'now' : ''}">⏰ Follow up: ${followLabel(o.followUp)}</div>` : ''}
   </a>`;
@@ -1122,6 +981,9 @@ function renderSettings(el) {
     <div class="panel">
       <div class="section-title" style="margin-top:0">Data</div>
       <button class="btn block" data-act="export">⬇ Download backup (JSON)</button>
+      <div class="section-title">Testing</div>
+      <button class="btn block" data-act="loadSamples">🧪 Load 8 sample orders</button>
+      <button class="btn block" style="margin-top:8px" data-act="removeSamples">Remove sample orders</button>
       ${Store.mode === 'firebase' ? '<button class="btn block danger" style="margin-top:8px" data-act="logout">Sign out</button>' : ''}
     </div>
   </main>`;
@@ -1203,6 +1065,51 @@ async function renderTrack(token) {
   </main>`;
 }
 
+/* ---------------- Sample orders (for testing the overview) ---------------- */
+function makeSamples() {
+  const day = 86400000, now = Date.now();
+  const mk = (b, doneKeys, pays, extra) => {
+    const o = Object.assign({
+      id: uid(16), token: uid(24), sample: true, createdAt: now - 30 * day, done: {}, checks: {}, payments: [], log: [],
+      specs: 'Standard', leadTimeNote: 'Manufacture – 45 days', robotType: 'None', adapterPlate: 'No'
+    }, b, extra || {});
+    o.log.push({ t: o.createdAt, m: `Order created: ${o.customer} · ${o.machineModel}`, by: 'Sample data', item: 'order' });
+    doneKeys.forEach((k, i) => {
+      const st = STEP_BY_KEY[k], t = o.createdAt + (i + 1) * 3 * day;
+      (st.checks || []).forEach(c => { if (visible(c, o)) o.checks[c.k] = true; });
+      o.done[k] = t;
+      o.log.push({ t, m: `Step completed: ${st.title}`, by: 'Sample data', item: 'step', step: k });
+    });
+    (pays || []).forEach(p => {
+      const rec = Object.assign({ id: uid(10), mode: 'NEFT / RTGS', shared: true }, p);
+      o.payments.push(rec);
+      o.log.push({ t: now - 5 * day, m: `Payment recorded: ${inr(rec.amount)} · ${rec.type}`, by: 'Sample data', item: 'p:' + rec.id, step: rec.type === 'Advance' ? 'advance' : 'payment' });
+    });
+    const ci = curIdx(o);
+    o.nextAction = ci < STEPS.length ? STEPS[ci].action : '';
+    o.updatedAt = now;
+    return o;
+  };
+  const pa = (n, total, adv, due) => ({ paNumber: 'PA-' + n, totalAmount: total, advanceRequired: adv, dueBeforeDispatch: due ?? '' });
+  return [
+    mk({ customer: 'Shree Ganesh Plastics', contact: 'Mr. Patel', phone: '9876500001', city: 'Ahmedabad', machineModel: 'IM-250 Servo', ...pa(1101, 1180000, 200000), woNumber: 'WO-5501', releaseDate: addDays(-25), committedDate: addDays(-3), requestedMfgDate: addDays(-6), confirmedMfgDate: addDays(2), mfgStatus: 'Testing / trial', location: 'Bay 2, Line A', followUp: addDays(0) },
+      ['inquiry', 'pa', 'advance', 'release', 'acc'], [{ type: 'Advance', amount: 200000, date: addDays(-26), receiptNo: 'R-301' }]),
+    mk({ customer: 'Om Sai Polymers', contact: 'Mrs. Desai', phone: '9876500002', city: 'Pune', machineModel: 'IM-180', ...pa(1102, 950000, 150000), woNumber: 'WO-5502', serialNumber: 'SN-18-0442', releaseDate: addDays(-30), committedDate: addDays(5), requestedMfgDate: addDays(1), confirmedMfgDate: addDays(1), mfgStatus: 'Ready', location: 'Dispatch bay', followUp: addDays(0) },
+      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc'], [{ type: 'Advance', amount: 150000, date: addDays(-31), receiptNo: 'R-288' }]),
+    mk({ customer: 'Krishna Packaging', contact: 'Mr. Rao', phone: '9876500003', city: 'Hyderabad', machineModel: 'IM-350 Servo + Robot', ...pa(1103, 2450000, 500000), woNumber: 'WO-5490', serialNumber: 'SN-35-0119', releaseDate: addDays(-50), committedDate: addDays(2), requestedMfgDate: addDays(-2), confirmedMfgDate: addDays(-1), mfgStatus: 'Ready', robotType: 'Imported (China)', robotModel: 'SR-6 Sprue Picker', adapterPlate: 'Yes', followUp: addDays(0) },
+      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc', 'payment'], [{ type: 'Advance', amount: 500000, date: addDays(-52), receiptNo: 'R-250' }, { type: 'Balance', amount: 1950000, date: addDays(-1), receiptNo: 'R-331' }]),
+    mk({ customer: 'Balaji Moulders', contact: 'Mr. Iyer', phone: '9876500004', city: 'Chennai', machineModel: 'IM-120', ...pa(1088, 720000, 100000), woNumber: 'WO-5460', serialNumber: 'SN-12-0871', releaseDate: addDays(-60), committedDate: addDays(-8), requestedMfgDate: addDays(-15), confirmedMfgDate: addDays(-14), mfgStatus: 'Ready', dispatchDate: addDays(-7), vehicle: 'TN-09-AB-4521 / LR 77812', followUp: '' },
+      ['inquiry', 'pa', 'advance', 'release', 'mfg', 'acc', 'payment', 'dispatch'], [{ type: 'Advance', amount: 100000, date: addDays(-61), receiptNo: 'R-210' }, { type: 'Balance', amount: 620000, date: addDays(-9), receiptNo: 'R-318' }]),
+    mk({ customer: 'Mahalaxmi Industries', contact: 'Mr. Shah', phone: '9876500005', city: 'Surat', machineModel: 'IM-450 Servo', specs: 'Bigger screw, hot runner ready', followUp: addDays(0) }, []),
+    mk({ customer: 'Precision Caps Pvt Ltd', contact: 'Ms. Nair', phone: '9876500006', city: 'Kochi', machineModel: 'IM-220', ...pa(1105, 1050000, 210000), committedDate: addDays(35), followUp: addDays(-1) },
+      ['inquiry', 'pa']),
+    mk({ customer: 'Vishwakarma Plast', contact: 'Mr. Joshi', phone: '9876500007', city: 'Nashik', machineModel: 'IM-280 + Robot', ...pa(1099, 1650000, 300000), woNumber: 'WO-5510', releaseDate: addDays(-10), committedDate: addDays(25), requestedMfgDate: addDays(18), confirmedMfgDate: addDays(20), mfgStatus: 'Assembly', location: 'Bay 1', robotType: 'Factory-made (Smart Solution)', robotModel: 'SS-3 Axis', adapterPlate: 'Yes', accExpected: addDays(15), followUp: addDays(3) },
+      ['inquiry', 'pa', 'advance', 'release'], [{ type: 'Advance', amount: 300000, date: addDays(-11), receiptNo: 'R-322' }]),
+    mk({ customer: 'Sunrise Containers', contact: 'Mr. Kulkarni', phone: '9876500008', city: 'Kolhapur', machineModel: 'IM-160', ...pa(1100, 880000, 180000, 500000), paymentTerms: 'Balance ₹3,80,000 on OA in 4 EMIs after dispatch', woNumber: 'WO-5512', releaseDate: addDays(-5), committedDate: addDays(40), requestedMfgDate: addDays(32), followUp: addDays(1) },
+      ['inquiry', 'pa', 'advance', 'release', 'acc'], [{ type: 'Advance', amount: 180000, date: addDays(-6), receiptNo: 'R-327' }])
+  ];
+}
+
 /* ---------------- Events ---------------- */
 const ACTIONS = {
   new: () => openNewOrder(),
@@ -1279,6 +1186,19 @@ const ACTIONS = {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: Store.settings, orders: Store.orders }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `order-desk-backup-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  loadSamples: async () => {
+    if (Store.orders.some(o => o.sample)) return toast('Sample orders are already loaded');
+    const list = makeSamples();
+    for (const o of list) await Store.saveOrder(o);
+    App.filter = 'active'; location.hash = '#/'; render(); toast('8 sample orders added');
+  },
+  removeSamples: async () => {
+    const list = Store.orders.filter(o => o.sample);
+    if (!list.length) return toast('No sample orders to remove');
+    if (!confirm(`Remove ${list.length} sample orders? Your real orders are not touched.`)) return;
+    for (const o of list) await Store.deleteOrder(o);
+    render(); toast('Sample orders removed');
   },
   logout: () => { if (confirm('Sign out?')) Store.auth.signOut(); },
   reload: () => { const tk = new URLSearchParams(location.search).get('track'); if (tk) renderTrack(tk); }
