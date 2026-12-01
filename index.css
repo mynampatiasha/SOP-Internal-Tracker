@@ -281,6 +281,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .segs i.d { background: linear-gradient(90deg, #1e3a8a, #2563eb); }
 .segs i.c { background: #b9cbef; animation: pulse 1.8s ease-in-out infinite; }
 .money-due { color: var(--warn); font-weight: 700; font-size: 12.5px; text-align: right; }
+.mstatus { font-size: 12.5px; margin-top: 7px; padding: 6px 9px; border-radius: 8px; background: #f3f5fa; color: var(--text); line-height: 1.35; }
+.mstatus.warn { background: var(--bad-50); color: var(--bad); font-weight: 600; }
+.bay { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--pri-50); color: var(--pri-d); font-weight: 700; font-size: 11.5px; }
+.excel-panel { margin-bottom: 14px; }
+.excel-panel summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xl-notes { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.xl-notes li { background: var(--amber-50); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.xl-sheet { margin-top: 6px; }
+.xl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.xl-table th, .xl-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.xl-table th { width: 38%; color: var(--muted); font-weight: 600; background: #f8f9fc; }
 .next { font-size: 13px; margin-top: 7px; color: var(--muted); }
 .follow { margin-top: 9px; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; background: var(--pri-50); color: var(--pri-d); font-weight: 600; }
 
@@ -313,6 +324,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .detail .side { grid-area: side; min-width: 0; }
 .detail .main { grid-area: main; min-width: 0; }
 .detail .history { grid-area: hist; }
+.detail .excel-panel { grid-area: auto; grid-column: 1 / -1; }
 @media (min-width: 1000px) {
   .detail { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "side main" "hist main"; grid-template-rows: auto 1fr; align-items: start; }
   .detail .history { margin-top: 0; }

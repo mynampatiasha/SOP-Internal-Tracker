@@ -171,6 +171,8 @@ const STEPS = [
     help: 'Note what the customer needs, check stock, and tell them when it can be delivered.',
     fields: [
       { k: 'machineModel', label: 'Machine model', type: 'text', req: true },
+      { k: 'tonnage', label: 'Tonnage', type: 'text' },
+      { k: 'branch', label: 'Branch', type: 'text' },
       { k: 'specs', label: 'Specifications / special options', type: 'textarea' },
       { k: 'leadTimeNote', label: 'Availability / delivery told to customer', type: 'text', req: true, hint: 'e.g. "In stock – 7 days" or "Manufacture – 45 days"' }
     ],
@@ -186,7 +188,11 @@ const STEPS = [
     action: 'Get the price sheet and send the PA',
     help: 'Get the price sheet from the salesperson, prepare the PA in Excel and agree the payment terms.',
     fields: [
-      { k: 'paNumber', label: 'PA number', type: 'text', req: true },
+      { k: 'paNumber', label: 'PA / PI number', type: 'text', req: true },
+      { k: 'orderStatus', label: 'Order status (Excel)', type: 'text', show: o => isSet(o.orderStatus) },
+      { k: 'scopePrice', label: 'Price (Scope sheet) (₹)', type: 'number', show: o => isSet(o.scopePrice) },
+      { k: 'scopeDiscount', label: 'Discount given (%)', type: 'number', show: o => isSet(o.scopeDiscount) },
+      { k: 'scopeSB', label: 'S/B code (Scope sheet)', type: 'text', show: o => isSet(o.scopeSB) },
       { k: 'totalAmount', label: 'Order value incl. GST (₹)', type: 'number', req: true },
       { k: 'advanceRequired', label: 'Advance required (₹)', type: 'number', req: true, hint: 'Enter 0 if no advance is needed.' },
       { k: 'dueBeforeDispatch', label: 'Amount due before dispatch (₹)', type: 'number', hint: 'Leave blank if the full amount is due before dispatch. Enter less only for an agreed OA / EMI.' },
@@ -213,6 +219,7 @@ const STEPS = [
     action: 'Salesforce → OA → release the order',
     help: 'Enter the order in Salesforce, complete the OA, then release the order.',
     fields: [
+      { k: 'orderDate', label: 'Order date', type: 'date' },
       { k: 'woNumber', label: 'Work order number', type: 'text', req: true },
       { k: 'serialNumber', label: 'Machine serial number', type: 'text', hint: 'Add later if not available yet.' },
       { k: 'releaseDate', label: 'Order release date', type: 'date', req: true }
@@ -229,6 +236,11 @@ const STEPS = [
     action: 'Confirm the ready date with the manufacturing head',
     help: 'Get a ready date from the manufacturing head, then follow up regularly until the machine is ready.',
     fields: [
+      { k: 'machineStatus', label: 'Machine status (shop floor)', type: 'textarea' },
+      { k: 'sbStatus', label: 'S/B (screw & barrel)', type: 'text' },
+      { k: 'bayNo', label: 'Bay No', type: 'text' },
+      { k: 'oaRequestedDate', label: 'OA requested date', type: 'date' },
+      { k: 'oaReadinessDate', label: 'OA readiness date', type: 'date' },
       { k: 'requestedMfgDate', label: 'Ready date you need', type: 'date', req: true },
       { k: 'confirmedMfgDate', label: 'Date confirmed by manufacturing head', type: 'date', req: true },
       { k: 'mfgStatus', label: 'Current stage', type: 'select', opts: MFG_STAGES },
@@ -246,6 +258,8 @@ const STEPS = [
       { k: 'robotModel', label: 'Robot model', type: 'text', req: needsRobot, show: needsRobot },
       { k: 'adapterPlate', label: 'Adapter plate needed?', type: 'select', req: true, re: true, opts: ['No', 'Yes'] },
       { k: 'accessories', label: 'Other special accessories', type: 'textarea', re: true },
+      { k: 'robotStatus', label: 'Robot status', type: 'textarea', show: o => isSet(o.robotStatus) || needsRobot(o) },
+      { k: 'scopeOptions', label: 'Options scope (Scope sheet)', type: 'textarea', show: o => isSet(o.scopeOptions) },
       { k: 'accExpected', label: 'Expected arrival / ready date', type: 'date', show: accNeeded }
     ],
     checks: [
@@ -457,7 +471,14 @@ const Store = {
     }
     this.stopSync();
     this.unsub.push(this.db.collection('orders').onSnapshot(snap => {
-      this.orders = snap.docs.map(d => d.data()); this.loaded = true; onChange('orders');
+      // When several quick saves are in flight, Firestore can deliver an older copy of an
+      // order. Keep our newer local copy in that case so no change is lost or shown wrongly.
+      const local = new Map(this.orders.map(o => [o.id, o]));
+      this.orders = snap.docs.map(d => {
+        const v = d.data(), l = local.get(v.id), st = this.stamps[v.id];
+        return (l && st && (v.updatedAt || 0) < st) ? l : v;
+      });
+      this.loaded = true; onChange('orders');
     }, err => toast('Could not load orders: ' + err.message)));
     this.unsub.push(this.db.collection('settings').doc('main').onSnapshot(d => {
       this.settings = mergeSettings(d.exists ? d.data() : {}); onChange('settings');
@@ -578,9 +599,10 @@ document.addEventListener('focusout', () => {
 });
 
 /* ---------------- Dashboard ---------------- */
+const isOpen = o => !isDispatched(o) || !(o.done && o.done.acc);
 const FILTERS_BASE = [
-  { k: 'active', label: 'Active', test: o => !isDispatched(o) },
-  { k: 'follow', label: 'Follow-up today', tone: 'bad', test: o => !isDispatched(o) && isSet(o.followUp) && o.followUp <= todayStr() },
+  { k: 'active', label: 'Active', test: isOpen },
+  { k: 'follow', label: 'Follow-up today', tone: 'bad', test: o => isOpen(o) && isSet(o.followUp) && o.followUp <= todayStr() },
   { k: 'overdue', label: 'Overdue', tone: 'bad', test: o => !isDispatched(o) && isSet(o.committedDate) && daysFromToday(o.committedDate) < 0 },
   { k: 'soon', label: 'Due in 7 days', test: o => { const d = daysFromToday(o.committedDate); return !isDispatched(o) && d !== null && d >= 0 && d <= 7; } },
   { k: 'pay', label: 'Payment to collect', test: o => !isDispatched(o) && ((o.done && o.done.pa && !o.done.advance && money(o).advancePending > 0) || (o.done && o.done.mfg && money(o).dueNow > 0)) },
@@ -594,7 +616,11 @@ function dueTag(o) {
   if (o.archived) return `<span class="tag">Archived</span>`;
   if (isDispatched(o)) return `<span class="tag ok">Dispatched</span>`;
   const d = daysFromToday(o.committedDate);
-  if (d === null) return `<span class="tag">No date</span>`;
+  if (d === null) {
+    const r = daysFromToday(o.oaReadinessDate);
+    if (r === null) return `<span class="tag">No date</span>`;
+    return `<span class="tag ${r < 0 ? 'bad' : r <= 7 ? 'warn' : ''}">OA ready ${r < 0 ? `${-r}d ago` : r === 0 ? 'today' : fmtDate(o.oaReadinessDate)}</span>`;
+  }
   if (d < 0) return `<span class="tag bad">${-d}d overdue</span>`;
   if (d === 0) return `<span class="tag bad">Due today</span>`;
   if (d <= 7) return `<span class="tag warn">Due in ${d}d</span>`;
@@ -655,7 +681,7 @@ const TILES = [
 ];
 const SEGS = [{ k: 'active', label: 'Active' }, { k: 'done', label: 'Dispatched' }, { k: 'all', label: 'All' }, { k: 'archived', label: 'Archived' }];
 function fuPanelHtml() {
-  const live = Store.orders.filter(o => !o.archived && !isDispatched(o) && isSet(o.followUp));
+  const live = Store.orders.filter(o => !o.archived && isOpen(o) && isSet(o.followUp));
   const due = live.filter(o => o.followUp <= todayStr()).sort((a, b) => a.followUp.localeCompare(b.followUp) || String(a.customer).localeCompare(String(b.customer)));
   const tomorrow = live.filter(o => o.followUp === addDays(1)).length;
   if (!due.length) {
@@ -674,7 +700,7 @@ function fuPanelHtml() {
 }
 function renderCards() {
   const q = App.search.trim().toLowerCase();
-  const base = Store.orders.filter(o => !q || [o.customer, o.contact, o.phone, o.paNumber, o.woNumber, o.serialNumber, o.machineModel, o.city].some(v => String(v || '').toLowerCase().includes(q)));
+  const base = Store.orders.filter(o => !q || [o.customer, o.contact, o.phone, o.paNumber, o.woNumber, o.serialNumber, o.machineModel, o.city, o.bayNo, o.machineStatus, o.tonnage, o.branch].some(v => String(v || '').toLowerCase().includes(q)));
   const F = k => FILTERS.find(x => x.k === k);
   const cnt = k => base.filter(F(k).test).length;
   const fp = $('#fuPanel'); if (fp) fp.innerHTML = fuPanelHtml();
@@ -701,7 +727,7 @@ function renderCards() {
 function card(o) {
   const i = curIdx(o), st = STEPS[i], m = money(o), disp = isDispatched(o), cur = curIdx(o);
   const payDue = !disp && o.done && o.done.pa && (o.done.advance ? m.dueNow : m.advancePending);
-  const fd = !disp && !o.archived && isSet(o.followUp) ? daysFromToday(o.followUp) : null;
+  const fd = isOpen(o) && !o.archived && isSet(o.followUp) ? daysFromToday(o.followUp) : null;
   const fu = fd === null ? '' : fd < 0 ? 'fu-late' : fd === 0 ? 'fu-today' : '';
   const dd = daysFromToday(o.committedDate);
   const tone = o.archived ? 'mute' : disp ? 'ok' : dd !== null && dd < 0 ? 'bad' : dd !== null && dd <= 7 ? 'warn' : 'pri';
@@ -713,6 +739,8 @@ function card(o) {
       <div class="muted">${o.sample ? `<span class="sample-tag">${ic('flask')}Sample</span> ` : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
       <div class="segs" aria-label="${doneCount(o)} of ${STEPS.length} steps done">${STEPS.map((s, j) => `<i class="${o.done && o.done[s.key] ? 'd' : j === cur ? 'c' : ''}"></i>`).join('')}</div>
       <div class="row small"><span>${disp ? ic('checkCircle') + ' Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="money-due">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
+      ${!disp && isSet(o.machineStatus) ? `<div class="mstatus"><b>Shop floor:</b> ${esc(o.machineStatus)}${o.bayNo ? ` <span class="bay">Bay ${esc(o.bayNo)}</span>` : ''}</div>` : ''}
+      ${disp && !(o.done && o.done.acc) ? `<div class="mstatus warn">${ic('alert')} Robot / accessories still pending${o.robotStatus ? ': ' + esc(o.robotStatus) : ''}</div>` : ''}
       ${!disp && !fu ? `<div class="next">${ic('arrowRight')} ${action}</div>` : ''}
       ${!disp && fd !== null && fd > 0 ? `<div class="follow">${ic('alarm')} Follow up ${fd === 1 ? 'tomorrow' : 'on ' + fmtDate(o.followUp)}</div>` : ''}
     </div>
@@ -751,6 +779,7 @@ function renderOrder(el) {
     <nav class="stepper" id="stepper" aria-label="Steps">${stepperHtml(o)}</nav>
     <section class="panel" id="step">${stepHtml(o)}</section>
     </div>
+    ${o.excel ? excelPanelHtml(o) : ''}
     <details class="history" id="history" ${App.histOpen ? 'open' : ''}><summary>Full history (<span id="histN">${(o.log || []).length}</span>)</summary><div id="histBody">${historyPanelHtml(o)}</div></details>
     </div>
   </main>`;
@@ -769,6 +798,15 @@ function summaryHtml(o) {
     <div><span class="lbl">Delivery</span><b>${fmtDate(o.committedDate)}</b>${dueTag(o)}</div>
     <div><span class="lbl">Received</span><b>${inr(m.received)}</b><small>of ${inr(m.total)}</small></div>
     <div><span class="lbl">${dueLabel}</span><b class="${dueVal > 0 ? 'warn-text' : 'ok-text'}">${inr(dueVal)}</b></div>`;
+}
+function excelPanelHtml(o) {
+  const x = o.excel, notes = o.importNotes || [];
+  return `<details class="history excel-panel">
+    <summary>${ic('archive')} Original Excel data (${esc(x.file)})${notes.length ? ` <span class="tag warn">${notes.length} note${notes.length > 1 ? 's' : ''}</span>` : ''}</summary>
+    ${notes.length ? `<ul class="xl-notes">${notes.map(n => `<li>${ic('alert')} ${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${x.sheets.map(sh => `<div class="xl-sheet"><div class="section-title">${esc(sh.sheet)} · row ${sh.row}</div>
+      <table class="xl-table">${Object.entries(sh.cells).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`).join('')}
+  </details>`;
 }
 function historyPanelHtml(o) {
   const log = o.log || [];
