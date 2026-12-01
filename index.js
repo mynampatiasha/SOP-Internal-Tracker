@@ -33,12 +33,13 @@
    ===================================================================== */
 
 const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyBJtIr5riJa-6cWgG5fmbUHDwWrinBo7Q4',
+  authDomain: 'sop-internal-tracker.firebaseapp.com',
+  projectId: 'sop-internal-tracker',
+  storageBucket: 'sop-internal-tracker.firebasestorage.app',
+  messagingSenderId: '999471317338',
+  appId: '1:999471317338:web:25831def969ffff9733363',
+  measurementId: 'G-ZG6H1EWX1F'
 };
 const USE_FIREBASE = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 
@@ -80,6 +81,43 @@ async function copyText(text) {
     ta.remove(); return ok;
   }
 }
+
+/* ---------------- Icons (inline SVG line icons) ---------------- */
+const ICONS = {
+  app: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  rupee: '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  box: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3"/><path d="M7 15h10"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
+};
+const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`;
 
 /* ---------------- Process definition (from the SOP) ---------------- */
 const TEAMS = {
@@ -386,7 +424,7 @@ const histFor = (o, fn) => (o.log || []).filter(fn);
 const histCount = (o, item) => histFor(o, l => l.item === item).length;
 function histBtn(o, item) {
   const n = histCount(o, item);
-  return `<button type="button" class="hist-btn" data-act="hist" data-item="${esc(item)}" ${n ? '' : 'hidden'} aria-label="History">🕘 ${n}</button>`;
+  return `<button type="button" class="hist-btn" data-act="hist" data-item="${esc(item)}" ${n ? '' : 'hidden'} aria-label="History">${ic('history')} ${n}</button>`;
 }
 function histListHtml(entries) {
   if (!entries.length) return '<p class="muted small">No history yet.</p>';
@@ -585,9 +623,9 @@ function greeting() {
 function renderList(el) {
   el.innerHTML = `
   <header class="topbar">
-    <span class="logo" aria-hidden="true">OD</span>
-    <div class="brand">Order Desk<small>${esc(Store.settings.company || 'Machine order follow-up')}</small></div>
-    <a class="icon-btn" href="#/settings" aria-label="Settings">⚙︎</a>
+    <span class="logo" aria-hidden="true">${ic('app')}</span>
+    <div class="brand">SOP-Internal-Tracker<small>${esc(Store.settings.company || 'Machine order follow-up')}</small></div>
+    <a class="icon-btn" href="#/settings" aria-label="Settings">${ic('settings')}</a>
   </header>
   ${Store.mode === 'local' ? '<div class="banner">Saved on this device only. Add your Firebase settings in index.js to share orders across devices and with customers.</div>' : ''}
   <main class="wrap wide">
@@ -604,16 +642,16 @@ function renderList(el) {
       </section>
     </div>
   </main>
-  <button class="fab" data-act="new">＋ New order</button>`;
+  <button class="fab" data-act="new">${ic('plus')} New order</button>`;
   renderCards();
 }
 const TILES = [
-  { k: 'follow', label: 'Follow-ups due', icon: '⏰', tone: 'amber' },
-  { k: 'overdue', label: 'Overdue delivery', icon: '⚠', tone: 'red' },
-  { k: 'soon', label: 'Due in 7 days', icon: '📅', tone: 'orange' },
-  { k: 'pay', label: 'Payment to collect', icon: '₹', tone: 'teal' },
-  { k: 'da', label: 'Ready for DA', icon: '🚚', tone: 'violet' },
-  { k: 'active', label: 'Active orders', icon: '📦', tone: 'indigo' }
+  { k: 'follow', label: 'Follow-ups due', icon: 'alarm', tone: 'amber' },
+  { k: 'overdue', label: 'Overdue delivery', icon: 'alert', tone: 'red' },
+  { k: 'soon', label: 'Due in 7 days', icon: 'calendar', tone: 'orange' },
+  { k: 'pay', label: 'Payment to collect', icon: 'rupee', tone: 'teal' },
+  { k: 'da', label: 'Ready for DA', icon: 'truck', tone: 'violet' },
+  { k: 'active', label: 'Active orders', icon: 'box', tone: 'indigo' }
 ];
 const SEGS = [{ k: 'active', label: 'Active' }, { k: 'done', label: 'Dispatched' }, { k: 'all', label: 'All' }, { k: 'archived', label: 'Archived' }];
 function fuPanelHtml() {
@@ -621,11 +659,11 @@ function fuPanelHtml() {
   const due = live.filter(o => o.followUp <= todayStr()).sort((a, b) => a.followUp.localeCompare(b.followUp) || String(a.customer).localeCompare(String(b.customer)));
   const tomorrow = live.filter(o => o.followUp === addDays(1)).length;
   if (!due.length) {
-    return `<div class="fu-panel clear"><div class="fu-head"><span class="fu-ic">✓</span><div><b>No follow-ups due</b><small>${tomorrow ? `${tomorrow} due tomorrow` : 'You are all caught up'}</small></div></div></div>`;
+    return `<div class="fu-panel clear"><div class="fu-head"><span class="fu-ic">${ic('checkCircle')}</span><div><b>No follow-ups due</b><small>${tomorrow ? `${tomorrow} due tomorrow` : 'You are all caught up'}</small></div></div></div>`;
   }
   const late = due.filter(o => o.followUp < todayStr()).length;
   return `<div class="fu-panel">
-    <div class="fu-head"><span class="fu-ic ring">⏰</span><div><b>${due.length} follow-up${due.length > 1 ? 's' : ''} due</b><small>${late ? `<span class="late-n">${late} late</span> · ` : ''}${due.length - late} today${tomorrow ? ` · ${tomorrow} tomorrow` : ''}</small></div></div>
+    <div class="fu-head"><span class="fu-ic ring">${ic('alarm')}</span><div><b>${due.length} follow-up${due.length > 1 ? 's' : ''} due</b><small>${late ? `<span class="late-n">${late} late</span> · ` : ''}${due.length - late} today${tomorrow ? ` · ${tomorrow} tomorrow` : ''}</small></div></div>
     <div class="fu-list">${due.map(o => {
       const d = daysFromToday(o.followUp), st = STEPS[curIdx(o)];
       return `<a class="fu-item ${d < 0 ? 'late' : ''}" href="#/o/${esc(o.id)}">
@@ -644,7 +682,7 @@ function renderCards() {
   if (stats) stats.innerHTML = TILES.map(t => {
     const n = cnt(t.k);
     return `<button class="stat ${t.tone} ${App.filter === t.k && !q ? 'on' : ''} ${n ? '' : 'zero'} ${t.k === 'follow' && n ? 'alert' : ''}" data-act="filter" data-k="${t.k}">
-      <span class="ic" aria-hidden="true">${t.icon}</span><b>${n}</b><span class="t">${t.label}</span></button>`;
+      <span class="ic" aria-hidden="true">${ic(t.icon)}</span><b>${n}</b><span class="t">${t.label}</span></button>`;
   }).join('');
   const seg = $('#seg');
   if (seg) seg.innerHTML = SEGS.map(x => `<button class="${App.filter === x.k && !q ? 'on' : ''}" data-act="filter" data-k="${x.k}">${x.label} <b>${cnt(x.k)}</b></button>`).join('');
@@ -656,8 +694,8 @@ function renderCards() {
   const tile = TILES.find(t => t.k === f.k), segx = SEGS.find(x => x.k === f.k);
   const title = q ? `Search results for “${esc(App.search.trim())}”` : (tile ? tile.label : segx ? segx.label + ' orders' : f.label);
   const head = `<div class="list-head"><h2>${title}</h2><span>${list.length} order${list.length === 1 ? '' : 's'}</span></div>`;
-  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><span class="empty-ic">📦</span><b>No orders yet</b>Tap “＋ New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">🧪 Load sample orders to try it out</button></div>`; return; }
-  if (!list.length) { el.innerHTML = head + `<div class="empty"><span class="empty-ic">${q ? '🔍' : '✨'}</span><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
+  if (!Store.orders.length) { el.innerHTML = `<div class="empty"><span class="empty-ic">${ic('box')}</span><b>No orders yet</b>Tap “New order” when a customer inquiry comes in.<br><br><button class="btn" data-act="loadSamples">${ic('flask')} Load sample orders to try it out</button></div>`; return; }
+  if (!list.length) { el.innerHTML = head + `<div class="empty"><span class="empty-ic">${ic(q ? 'search' : 'inbox')}</span><b>Nothing here</b>${q ? 'No match for your search.' : 'No orders in this list right now.'}</div>`; return; }
   el.innerHTML = head + `<div class="list">${list.map(card).join('')}</div>`;
 }
 function card(o) {
@@ -672,11 +710,11 @@ function card(o) {
     ${fu ? `<div class="fu-strip"><span class="pdot"></span><b>${fd < 0 ? `Follow-up ${-fd} day${fd < -1 ? 's' : ''} late` : 'Follow up today'}</b><span class="fu-act">${action}</span></div>` : ''}
     <div class="card-body">
       <div class="row"><strong class="name">${esc(o.customer)}</strong>${dueTag(o)}</div>
-      <div class="muted">${o.sample ? '🧪 ' : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
+      <div class="muted">${o.sample ? `<span class="sample-tag">${ic('flask')}Sample</span> ` : ''}${esc(o.machineModel || '—')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}${o.woNumber ? ' · WO ' + esc(o.woNumber) : ''}</div>
       <div class="segs" aria-label="${doneCount(o)} of ${STEPS.length} steps done">${STEPS.map((s, j) => `<i class="${o.done && o.done[s.key] ? 'd' : j === cur ? 'c' : ''}"></i>`).join('')}</div>
-      <div class="row small"><span>${disp ? '✓ Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="money-due">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
-      ${!disp && !fu ? `<div class="next">→ ${action}</div>` : ''}
-      ${!disp && fd !== null && fd > 0 ? `<div class="follow">⏰ Follow up ${fd === 1 ? 'tomorrow' : 'on ' + fmtDate(o.followUp)}</div>` : ''}
+      <div class="row small"><span>${disp ? ic('checkCircle') + ' Dispatched ' + fmtDate(o.dispatchDate) : `Step ${i + 1}/${STEPS.length} · <b>${st.title}</b>`}</span>${payDue ? `<span class="money-due">${inr(payDue)} ${o.done.advance ? 'before dispatch' : 'advance due'}</span>` : ''}</div>
+      ${!disp && !fu ? `<div class="next">${ic('arrowRight')} ${action}</div>` : ''}
+      ${!disp && fd !== null && fd > 0 ? `<div class="follow">${ic('alarm')} Follow up ${fd === 1 ? 'tomorrow' : 'on ' + fmtDate(o.followUp)}</div>` : ''}
     </div>
   </a>`;
 }
@@ -685,7 +723,7 @@ function card(o) {
 function renderOrder(el) {
   const o = Store.get(App.route.id);
   if (!o) {
-    el.innerHTML = `<header class="topbar"><a class="icon-btn" href="#/" aria-label="Back">←</a><div class="brand">Order</div></header>
+    el.innerHTML = `<header class="topbar"><a class="icon-btn" href="#/" aria-label="Back">${ic('back')}</a><div class="brand">Order</div></header>
       <main class="wrap"><div class="empty"><b>Order not found</b>It may have been deleted.<br><br><a class="btn" href="#/">Back to orders</a></div></main>`;
     return;
   }
@@ -693,19 +731,19 @@ function renderOrder(el) {
   const y = window.scrollY;
   el.innerHTML = `
   <header class="topbar">
-    <a class="icon-btn" href="#/" aria-label="Back to orders">←</a>
+    <a class="icon-btn" href="#/" aria-label="Back to orders">${ic('back')}</a>
     <div class="brand"><span>${esc(o.customer)}</span><small>${esc(o.machineModel || '')}${o.paNumber ? ' · PA ' + esc(o.paNumber) : ''}</small></div>
-    <button class="icon-btn" data-act="more" aria-label="More options">⋯</button>
+    <button class="icon-btn" data-act="more" aria-label="More options">${ic('more')}</button>
   </header>
   <main class="wrap wide">
-    ${o.archived ? `<div class="note archived">🗄 This order is archived (${fmtDT(o.archivedAt)}). All data and history are kept. <button class="link" data-act="restore">Restore</button></div>` : ''}
+    ${o.archived ? `<div class="note archived">${ic('archive')} This order is archived (${fmtDT(o.archivedAt)}). All data and history are kept. <button class="link" data-act="restore">Restore</button></div>` : ''}
     <div class="detail">
     <aside class="side">
     <section class="summary" id="summary">${summaryHtml(o)}</section>
     <div class="quick">
-      ${o.phone ? `<a class="btn sm" href="tel:${esc(o.phone)}">📞 Call</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.phone, '')}">💬 WhatsApp</a>` : ''}
-      <button class="btn sm" data-act="share">🔗 Customer link</button>
-      <button class="btn sm" data-act="editCustomer">✎ Customer</button>
+      ${o.phone ? `<a class="btn sm" href="tel:${esc(o.phone)}">${ic('phone')} Call</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.phone, '')}">${ic('chat')} WhatsApp</a>` : ''}
+      <button class="btn sm" data-act="share">${ic('link')} Customer link</button>
+      <button class="btn sm" data-act="editCustomer">${ic('edit')} Customer</button>
     </div>
     <section class="followup ${fuClass(o)}" id="followup">${followupHtml(o)}</section>
     </aside>
@@ -750,7 +788,7 @@ function fuClass(o) {
 }
 function paintFollowup(o) { const f = $('#followup'); if (f) { f.className = 'followup ' + fuClass(o); f.innerHTML = followupHtml(o); } }
 function followupHtml(o) {
-  if (isDispatched(o)) return `<div class="top"><span class="lbl">Follow-up</span><span class="ok-text"><b>Order dispatched ✓</b></span></div>`;
+  if (isDispatched(o)) return `<div class="top"><span class="lbl">Follow-up</span><span class="ok-text"><b>${ic('checkCircle')} Order dispatched</b></span></div>`;
   const d = daysFromToday(o.followUp);
   const cls = d === null ? '' : d < 0 ? 'late' : d === 0 ? 'today' : '';
   const st = STEPS[curIdx(o)];
@@ -771,7 +809,7 @@ function stepperHtml(o) {
   const cur = curIdx(o);
   return STEPS.map((s, i) => {
     const done = o.done && o.done[s.key];
-    return `<button class="pill ${done ? 'done' : ''} ${i === cur ? 'cur' : ''} ${i === App.sel ? 'sel' : ''}" data-act="step" data-i="${i}" aria-current="${i === App.sel}"><span class="n">${done ? '✓' : i + 1}</span>${s.title}</button>`;
+    return `<button class="pill ${done ? 'done' : ''} ${i === cur ? 'cur' : ''} ${i === App.sel ? 'sel' : ''}" data-act="step" data-i="${i}" aria-current="${i === App.sel}"><span class="n">${done ? ic('check') : i + 1}</span>${s.title}</button>`;
   }).join('');
 }
 function fieldHtml(f, o) {
@@ -789,7 +827,7 @@ function stepHtml(o) {
   return `
     <div class="step-head">
       <span class="muted small">Step ${i + 1} of ${STEPS.length}</span>
-      <h2>${st.title} <button type="button" class="hist-btn" data-act="stepHist" aria-label="Step history">🕘 <span id="stepHistN">${histFor(o, l => l.step === st.key).length}</span></button></h2>
+      <h2>${st.title} <button type="button" class="hist-btn" data-act="stepHist" aria-label="Step history">${ic('history')} <span id="stepHistN">${histFor(o, l => l.step === st.key).length}</span></button></h2>
       <p class="help">${st.help}</p>
       ${st.parallel ? '<span class="parallel">Runs alongside Manufacturing</span>' : ''}
     </div>
@@ -797,7 +835,7 @@ function stepHtml(o) {
     ${st.key === 'acc' && accNotNeeded(o) ? '<p class="muted small">No robot or accessories needed for this order. Complete this step to move on.</p>' : ''}
     ${st.payments ? paymentsHtml(o, st.key) : ''}
     ${checks.length ? `<div class="checks">${checks.map(c => `<label class="check"><input type="checkbox" data-check="${c.k}" ${o.checks && o.checks[c.k] ? 'checked' : ''}><span>${esc(c.label)}${required(c, o) ? '' : ' <em>(optional)</em>'}</span>${histBtn(o, 'c:' + c.k)}</label>`).join('')}</div>` : ''}
-    <div class="msgs"><h3>Ready-made messages</h3><div class="msg-list">${st.templates.map(t => `<button class="msg" data-act="tpl" data-t="${t}"><span>✉︎ ${TEMPLATES[t].name}</span><small>To: ${TEAMS[TEMPLATES[t].to]}</small></button>`).join('')}</div></div>
+    <div class="msgs"><h3>Ready-made messages</h3><div class="msg-list">${st.templates.map(t => `<button class="msg" data-act="tpl" data-t="${t}"><span>${ic('mail')} ${TEMPLATES[t].name}</span><small>To: ${TEAMS[TEMPLATES[t].to]}</small></button>`).join('')}</div></div>
     <div id="stepStatus">${statusHtml(o)}</div>`;
 }
 function paymentsHtml(o, key) {
@@ -815,25 +853,25 @@ function paymentsHtml(o, key) {
     ${pays.map(p => `<div class="pay-row">
       <div class="info"><b>${inr(p.amount)}</b> · ${esc(p.type)}<small>${fmtDate(p.date)} · ${esc(p.mode || '')}${p.receiptNo ? ' · Receipt ' + esc(p.receiptNo) : ''}</small></div>
       <label class="mini-check"><input type="checkbox" data-pshared="${esc(p.id)}" ${p.shared ? 'checked' : ''}>Receipt sent</label>
-      <button class="icon-btn sm" data-act="editPay" data-id="${esc(p.id)}" aria-label="Edit payment">✎</button>
+      <button class="icon-btn sm" data-act="editPay" data-id="${esc(p.id)}" aria-label="Edit payment">${ic('edit')}</button>
     </div>`).join('')}
-    <button class="btn block" data-act="addPay" style="margin-top:10px">＋ Record payment received</button>
+    <button class="btn block" data-act="addPay" style="margin-top:10px">${ic('plus')} Record payment received</button>
   </div>`;
 }
 function statusHtml(o) {
   const i = App.sel, st = STEPS[i], done = o.done && o.done[st.key];
-  const autoHtml = (st.auto || []).length ? `<ul class="auto">${st.auto.map(a => `<li class="${AUTO[a].ok(o) ? 'ok' : 'no'}">${AUTO[a].ok(o) ? '✓' : '✗'} ${esc(AUTO[a].label(o))}</li>`).join('')}</ul>` : '';
+  const autoHtml = (st.auto || []).length ? `<ul class="auto">${st.auto.map(a => `<li class="${AUTO[a].ok(o) ? 'ok' : 'no'}">${ic(AUTO[a].ok(o) ? 'check' : 'x')} ${esc(AUTO[a].label(o))}</li>`).join('')}</ul>` : '';
   if (done) {
     const cur = curIdx(o);
-    return `${autoHtml}<div class="done-box"><span>✓ Completed ${fmtDT(done)}</span><button class="link" data-act="undo">Undo</button></div>
-      ${cur < STEPS.length ? `<button class="btn primary block" data-act="goto" data-i="${cur}">Go to next: ${STEPS[cur].title} →</button>` : '<div class="all-done">All steps done – order dispatched 🎉</div>'}`;
+    return `${autoHtml}<div class="done-box"><span>${ic('checkCircle')} Completed ${fmtDT(done)}</span><button class="link" data-act="undo">Undo</button></div>
+      ${cur < STEPS.length ? `<button class="btn primary block" data-act="goto" data-i="${cur}">Go to next: ${STEPS[cur].title} ${ic('arrowRight')}</button>` : `<div class="all-done">${ic('checkCircle')} All steps done – order dispatched</div>`}`;
   }
   const miss = missing(o, st);
   const nextI = STEPS.findIndex((s, j) => j !== i && !(o.done && o.done[s.key]));
-  const label = st.key === 'dispatch' ? 'Mark as dispatched ✓' : `Complete step${nextI !== -1 ? ' → ' + STEPS[nextI].title : ''}`;
+  const label = st.key === 'dispatch' ? `${ic('truck')} Mark as dispatched` : `Complete step${nextI !== -1 ? ' ' + ic('arrowRight') + ' ' + STEPS[nextI].title : ''}`;
   return `${autoHtml}
     ${miss.length ? `<div class="todo"><b>To finish this step:</b><ul>${miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    ${st.key === 'dispatch' && miss.length ? '<p class="hold">⛔ Hold the DA until everything above is done.</p>' : ''}
+    ${st.key === 'dispatch' && miss.length ? `<p class="hold">${ic('ban')} Hold the DA until everything above is done.</p>` : ''}
     <button class="btn primary block" data-act="complete" ${miss.length ? 'disabled' : ''}>${label}</button>`;
 }
 function refreshParts(o) {
@@ -841,7 +879,7 @@ function refreshParts(o) {
   const sp = $('#stepper'); if (sp) { const x = sp.scrollLeft; sp.innerHTML = stepperHtml(o); sp.scrollLeft = x; }
   const ss = $('#stepStatus'); if (ss) ss.innerHTML = statusHtml(o);
   document.querySelectorAll('#app .hist-btn[data-item]').forEach(b => {
-    const n = histCount(o, b.dataset.item); b.hidden = !n; b.textContent = '🕘 ' + n;
+    const n = histCount(o, b.dataset.item); b.hidden = !n; b.innerHTML = ic('history') + ' ' + n;
   });
   const sh = $('#stepHistN'); if (sh) sh.textContent = histFor(o, l => l.step === stepKeyNow()).length;
   const hn = $('#histN'); if (hn) hn.textContent = (o.log || []).length;
@@ -855,7 +893,7 @@ function openModal(title, body, onMount) {
   closeModal();
   const w = document.createElement('div');
   w.className = 'modal-wrap';
-  w.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn sm" data-act="close" aria-label="Close">✕</button></div>${body}</div>`;
+  w.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn sm" data-act="close" aria-label="Close">${ic('close')}</button></div>${body}</div>`;
   w.addEventListener('click', e => { if (e.target === w) closeModal(); });
   document.body.appendChild(w); document.body.classList.add('noscroll');
   if (onMount) onMount(w);
@@ -1022,13 +1060,13 @@ function openShare(o) {
 }
 function openMore(o) {
   openModal('Order options', `<div class="menu">
-    <button class="btn block" data-act="editCustomer">✎ Edit customer details</button>
-    <button class="btn block" data-act="share">🔗 Customer tracking link</button>
-    <button class="btn block" data-act="histAll">🕘 Full history</button>
+    <button class="btn block" data-act="editCustomer">${ic('edit')} Edit customer details</button>
+    <button class="btn block" data-act="share">${ic('link')} Customer tracking link</button>
+    <button class="btn block" data-act="histAll">${ic('history')} Full history</button>
     ${o.archived
-      ? `<button class="btn block" data-act="restore">↩ Restore order</button>
-         <button class="btn block danger" data-act="delOrder">🗑 Delete permanently (history too)</button>`
-      : `<button class="btn block danger" data-act="archive">🗄 Archive order</button>
+      ? `<button class="btn block" data-act="restore">${ic('undo')} Restore order</button>
+         <button class="btn block danger" data-act="delOrder">${ic('trash')} Delete permanently (history too)</button>`
+      : `<button class="btn block danger" data-act="archive">${ic('archive')} Archive order</button>
          <p class="muted small" style="margin:0">Archived orders keep all data and history and can be restored any time.</p>`}
   </div>`);
 }
@@ -1038,7 +1076,7 @@ function renderSettings(el) {
   const s = Store.settings;
   const f = (k, label, type = 'text', val, hint) => `<label class="field"><span>${label}</span><input type="${type}" name="${k}" value="${esc(val || '')}">${hint ? `<small>${hint}</small>` : ''}</label>`;
   el.innerHTML = `
-  <header class="topbar"><a class="icon-btn" href="#/" aria-label="Back">←</a><div class="brand">Settings<small>${Store.mode === 'local' ? 'This device only' : 'Shared via Firebase' + (Store.user ? ' · ' + esc(Store.user.email) : '')}</small></div></header>
+  <header class="topbar"><a class="icon-btn" href="#/" aria-label="Back">${ic('back')}</a><div class="brand">Settings<small>${Store.mode === 'local' ? 'This device only' : 'Shared via Firebase' + (Store.user ? ' · ' + esc(Store.user.email) : '')}</small></div></header>
   <main class="wrap">
     <form id="sform" class="panel">
       <div class="section-title" style="margin-top:0">Your details (used in messages)</div>
@@ -1057,9 +1095,9 @@ function renderSettings(el) {
     </form>
     <div class="panel">
       <div class="section-title" style="margin-top:0">Data</div>
-      <button class="btn block" data-act="export">⬇ Download backup (JSON)</button>
+      <button class="btn block" data-act="export">${ic('download')} Download backup (JSON)</button>
       <div class="section-title">Testing</div>
-      <button class="btn block" data-act="loadSamples">🧪 Load 8 sample orders</button>
+      <button class="btn block" data-act="loadSamples">${ic('flask')} Load 8 sample orders</button>
       <button class="btn block" style="margin-top:8px" data-act="removeSamples">Remove sample orders</button>
       ${Store.mode === 'firebase' ? '<button class="btn block danger" style="margin-top:8px" data-act="logout">Sign out</button>' : ''}
     </div>
@@ -1076,8 +1114,8 @@ function renderSettings(el) {
 /* ---------------- Login (Firebase mode) ---------------- */
 function renderLogin(el) {
   el.innerHTML = `<div class="auth-bg"><div class="auth"><form class="panel" id="lform">
-    <span class="logo big" aria-hidden="true">OD</span>
-    <h1>Order Desk</h1><p class="muted" style="margin:0 0 18px">Sign in with the email and password given by your admin.</p>
+    <span class="logo big" aria-hidden="true">${ic('app')}</span>
+    <h1>SOP-Internal-Tracker</h1><p class="muted" style="margin:0 0 18px">Sign in with the email and password given by your admin.</p>
     <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required></label>
     <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
     <div class="err" id="lerr"></div>
@@ -1112,7 +1150,7 @@ async function renderTrack(token) {
     ...t.pendingUs.map(x => `<li class="us">From us: ${esc(x)}</li>`)
   ];
   el.innerHTML = `
-  <header class="topbar"><div class="brand">${esc(t.company || 'Order status')}<small>Order tracking</small></div><button class="icon-btn" data-act="reload" aria-label="Refresh">⟳</button></header>
+  <header class="topbar"><div class="brand">${esc(t.company || 'Order status')}<small>Order tracking</small></div><button class="icon-btn" data-act="reload" aria-label="Refresh">${ic('refresh')}</button></header>
   <main class="wrap">
     <section class="hero">
       <span class="lbl">${esc(t.customer)}</span>
@@ -1136,8 +1174,8 @@ async function renderTrack(token) {
     </section>` : ''}
     ${t.contactPhone ? `<section class="panel"><h3>Questions?</h3><p class="muted" style="margin-top:0">Contact ${esc(t.contactName || 'us')}</p>
       <div class="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <a class="btn" href="tel:${esc(t.contactPhone)}">📞 Call</a>
-        <a class="btn wa" target="_blank" rel="noopener" href="${waLink(t.contactPhone, `Hi, I have a question about my order ${t.pa ? '(PA ' + t.pa + ')' : ''}`)}">💬 WhatsApp</a>
+        <a class="btn" href="tel:${esc(t.contactPhone)}">${ic('phone')} Call</a>
+        <a class="btn wa" target="_blank" rel="noopener" href="${waLink(t.contactPhone, `Hi, I have a question about my order ${t.pa ? '(PA ' + t.pa + ')' : ''}`)}">${ic('chat')} WhatsApp</a>
       </div></section>` : ''}
     <p class="muted center small">Last updated ${new Date(t.updatedAt).toLocaleString('en-IN')}</p>
   </main>`;
@@ -1207,10 +1245,10 @@ const ACTIONS = {
       o.nextAction = STEPS[next].action;
       if (!isSet(o.followUp) || o.followUp < todayStr()) { logChange(o, 'followUp', 'Follow-up date (auto)', o.followUp, todayStr(), 'date'); o.followUp = todayStr(); }
       App.sel = next;
-      toast(`Done ✓  Next: ${STEPS[next].title}`);
+      toast(`Step done. Next: ${STEPS[next].title}`);
     } else {
       o.nextAction = ''; o.followUp = '';
-      toast('Order dispatched 🎉');
+      toast('Order dispatched');
     }
     Store.saveOrder(o); render(); window.scrollTo(0, 0);
   },
@@ -1262,7 +1300,7 @@ const ACTIONS = {
   },
   export: () => {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: Store.settings, orders: Store.orders }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `order-desk-backup-${todayStr()}.json`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sop-internal-tracker-backup-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
   loadSamples: async () => {
@@ -1310,7 +1348,7 @@ document.addEventListener('change', e => {
   } else if (t.dataset.check) {
     o.checks = o.checks || {}; o.checks[t.dataset.check] = t.checked;
     const c = CHECK_STEP[t.dataset.check];
-    addLog(o, `${t.checked ? '✓ Ticked' : '✗ Unticked'}: ${c ? c.label : t.dataset.check}`, { item: 'c:' + t.dataset.check, step: c ? c.step : '', from: !t.checked, to: t.checked });
+    addLog(o, `${t.checked ? 'Ticked' : 'Unticked'}: ${c ? c.label : t.dataset.check}`, { item: 'c:' + t.dataset.check, step: c ? c.step : '', from: !t.checked, to: t.checked });
     Store.saveOrder(o); refreshParts(o);
   } else if (t.dataset.pshared) {
     const p = (o.payments || []).find(x => x.id === t.dataset.pshared); if (!p) return;
